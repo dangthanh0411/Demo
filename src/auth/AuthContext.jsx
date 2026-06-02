@@ -1,12 +1,129 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import api from '../api/api';
 
 const AuthContext = createContext(null);
+const STORAGE_USER_KEY = 'pims-user';
+
+const loadUser = () => {
+  try {
+    const stored = localStorage.getItem(STORAGE_USER_KEY);
+    if (stored) {
+      return JSON.parse(stored);
+    }
+  } catch (err) {
+    // ignore parse errors
+  }
+  return null;
+};
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(loadUser);
 
-  const login = ({ username }) => {
-    setUser({ username });
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_USER_KEY);
+    }
+  }, [user]);
+
+  const login = async ({ username, password, role }) => {
+    try {
+      const response = await api.post('/auth/login', {
+        username: username.trim().toLowerCase(),
+        password,
+        role,
+      });
+
+      const payload = response.data;
+      if (payload?.status === 'profileRequired') {
+        setUser(payload.user);
+        return { success: true, profileRequired: true, user: payload.user };
+      }
+
+      setUser(payload);
+      return { success: true, profileRequired: false, user: payload };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể đăng nhập.',
+      };
+    }
+  };
+
+  const register = async ({ username, password, role }) => {
+    try {
+      const response = await api.post('/auth/register', {
+        username: username.trim().toLowerCase(),
+        password,
+        role,
+      });
+      return { success: true, user: response.data };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể đăng ký.',
+      };
+    }
+  };
+
+  const createAccount = async ({ username, password, role }) => {
+    try {
+      const response = await api.post('/auth/create', {
+        username: username.trim().toLowerCase(),
+        password,
+        role,
+      });
+      return { success: true, account: response.data };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể tạo tài khoản.',
+      };
+    }
+  };
+
+  const getPendingAccounts = async () => {
+    try {
+      const response = await api.get('/auth/pending');
+      return { success: true, accounts: response.data };
+    } catch (error) {
+      return { success: false, message: 'Không thể tải danh sách doanh.' };
+    }
+  };
+
+  const approveAccount = async (id) => {
+    try {
+      const response = await api.put(`/auth/approve/${id}`);
+      return { success: true, account: response.data };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể duyệt tài khoản.',
+      };
+    }
+  };
+
+  const completeProfile = async ({ fullName, phone, department }) => {
+    if (!user) {
+      return { success: false, message: 'Người dùng chưa đăng nhập.' };
+    }
+
+    try {
+      const response = await api.put('/auth/profile', {
+        username: user.username,
+        fullName,
+        phone,
+        department,
+      });
+      setUser(response.data);
+      return { success: true, user: response.data };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể cập nhật hồ sơ.',
+      };
+    }
   };
 
   const logout = () => {
@@ -14,7 +131,17 @@ export const AuthProvider = ({ children }) => {
   };
 
   const value = useMemo(
-    () => ({ user, login, logout, isAuthenticated: Boolean(user) }),
+    () => ({
+      user,
+      login,
+      logout,
+      register,
+      createAccount,
+      getPendingAccounts,
+      approveAccount,
+      completeProfile,
+      isAuthenticated: Boolean(user),
+    }),
     [user]
   );
 

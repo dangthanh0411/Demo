@@ -36,7 +36,9 @@ const Header = () => {
         <div className="d-flex align-items-center gap-2 border-start ps-3">
           <div className="text-end">
             <div className="fw-bold text-dark" style={{ fontSize: '0.85rem' }}>{auth.user?.username || 'Dr. Admin User'}</div>
-            <small className="text-muted d-block" style={{ fontSize: '0.75rem', marginTop: '-2px' }}>FPT University</small>
+            <small className="text-muted d-block" style={{ fontSize: '0.75rem', marginTop: '-2px' }}>
+              {auth.user?.role ? `${auth.user.role} • FPT University` : 'FPT University'}
+            </small>
           </div>
           <img 
             src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" 

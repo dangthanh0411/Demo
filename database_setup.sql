@@ -30,6 +30,10 @@ BEGIN
         full_name NVARCHAR(255),
         phone NVARCHAR(20),
         department NVARCHAR(255),
+        class_name NVARCHAR(100),
+        semester NVARCHAR(100),
+        campus NVARCHAR(255),
+        avatar_url NVARCHAR(MAX),
         created_at DATETIME DEFAULT GETDATE(),
         updated_at DATETIME DEFAULT GETDATE()
     );
@@ -42,6 +46,31 @@ END
 ELSE
 BEGIN
     PRINT 'Table users already exists';
+    
+    -- Add new columns if they don't exist
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('users') AND name = 'class_name')
+    BEGIN
+        ALTER TABLE users ADD class_name NVARCHAR(100);
+        PRINT 'Column class_name added to users table';
+    END
+    
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('users') AND name = 'semester')
+    BEGIN
+        ALTER TABLE users ADD semester NVARCHAR(100);
+        PRINT 'Column semester added to users table';
+    END
+    
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('users') AND name = 'campus')
+    BEGIN
+        ALTER TABLE users ADD campus NVARCHAR(255);
+        PRINT 'Column campus added to users table';
+    END
+    
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('users') AND name = 'avatar_url')
+    BEGIN
+        ALTER TABLE users ADD avatar_url NVARCHAR(MAX);
+        PRINT 'Column avatar_url added to users table';
+    END
 END
 GO
 
@@ -104,6 +133,150 @@ BEGIN
 END
 GO
 
+-- Semesters Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'semesters')
+BEGIN
+    CREATE TABLE semesters (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        code NVARCHAR(50) NOT NULL UNIQUE,
+        name NVARCHAR(255) NOT NULL,
+        description NVARCHAR(MAX),
+        start_date DATETIME NOT NULL,
+        end_date DATETIME NOT NULL,
+        status NVARCHAR(50) NOT NULL, -- "Active", "Completed", "Planning"
+        created_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME DEFAULT GETDATE()
+    );
+    
+    CREATE INDEX idx_semesters_code ON semesters(code);
+    CREATE INDEX idx_semesters_status ON semesters(status);
+    PRINT 'Table semesters created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table semesters already exists';
+END
+GO
+
+-- Student Groups Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'student_groups')
+BEGIN
+    CREATE TABLE student_groups (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        group_code NVARCHAR(50) NOT NULL UNIQUE,
+        group_name NVARCHAR(255) NOT NULL,
+        semester_id BIGINT NOT NULL,
+        mentor_id BIGINT,
+        description NVARCHAR(MAX),
+        max_members INT DEFAULT 5,
+        status NVARCHAR(50) NOT NULL, -- "Active", "Completed", "On Hold"
+        created_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (semester_id) REFERENCES semesters(id) ON DELETE CASCADE,
+        FOREIGN KEY (mentor_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+    
+    CREATE INDEX idx_groups_code ON student_groups(group_code);
+    CREATE INDEX idx_groups_semester ON student_groups(semester_id);
+    CREATE INDEX idx_groups_mentor ON student_groups(mentor_id);
+    PRINT 'Table student_groups created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table student_groups already exists';
+END
+GO
+
+-- Group Members Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'group_members')
+BEGIN
+    CREATE TABLE group_members (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        group_id BIGINT NOT NULL,
+        student_id BIGINT NOT NULL,
+        role NVARCHAR(50) DEFAULT 'Member', -- "Leader", "Member"
+        status NVARCHAR(50) NOT NULL, -- "Active", "Inactive", "Removed"
+        joined_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
+        FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+        UNIQUE (group_id, student_id)
+    );
+    
+    CREATE INDEX idx_members_group ON group_members(group_id);
+    CREATE INDEX idx_members_student ON group_members(student_id);
+    PRINT 'Table group_members created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table group_members already exists';
+END
+GO
+
+-- Defense Schedule Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'defense_schedules')
+BEGIN
+    CREATE TABLE defense_schedules (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        group_id BIGINT NOT NULL,
+        project_id BIGINT,
+        defense_date DATETIME NOT NULL,
+        defense_location NVARCHAR(255),
+        examiner_id BIGINT,
+        committee_id BIGINT,
+        status NVARCHAR(50) NOT NULL, -- "Scheduled", "In Progress", "Completed", "Rescheduled"
+        notes NVARCHAR(MAX),
+        created_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,
+        FOREIGN KEY (examiner_id) REFERENCES users(id) ON DELETE SET NULL,
+        FOREIGN KEY (committee_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+    
+    CREATE INDEX idx_defense_group ON defense_schedules(group_id);
+    CREATE INDEX idx_defense_date ON defense_schedules(defense_date);
+    CREATE INDEX idx_defense_status ON defense_schedules(status);
+    PRINT 'Table defense_schedules created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table defense_schedules already exists';
+END
+GO
+
+-- Evaluations Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'evaluations')
+BEGIN
+    CREATE TABLE evaluations (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        defense_id BIGINT NOT NULL,
+        group_id BIGINT NOT NULL,
+        evaluator_id BIGINT NOT NULL,
+        technical_score FLOAT,
+        presentation_score FLOAT,
+        innovation_score FLOAT,
+        overall_score FLOAT,
+        feedback NVARCHAR(MAX),
+        recommendation NVARCHAR(50), -- "Pass", "Conditional Pass", "Fail"
+        created_at DATETIME DEFAULT GETDATE(),
+        updated_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (defense_id) REFERENCES defense_schedules(id) ON DELETE CASCADE,
+        FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
+        FOREIGN KEY (evaluator_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+    
+    CREATE INDEX idx_eval_defense ON evaluations(defense_id);
+    CREATE INDEX idx_eval_group ON evaluations(group_id);
+    CREATE INDEX idx_eval_evaluator ON evaluations(evaluator_id);
+    PRINT 'Table evaluations created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table evaluations already exists';
+END
+GO
+
 -- Step 4: Insert Sample Data
 
 -- Insert Admin User
@@ -152,6 +325,113 @@ BEGIN
     ('student7@fpt.edu.vn', 'student123', 'Student', 1, 1, 'Đặng Văn G', '0987654327', 'Design'),
     ('student8@fpt.edu.vn', 'student123', 'Student', 1, 1, 'Tạ Thị H', '0987654328', 'IT');
     PRINT 'Student users created';
+END
+GO
+
+-- Insert Sample Semesters
+IF NOT EXISTS (SELECT * FROM semesters WHERE code = 'FA2024')
+BEGIN
+    INSERT INTO semesters (code, name, description, start_date, end_date, status)
+    VALUES 
+    ('FA2024', 'Fall 2024', 'Fall Semester 2024', '2024-09-01', '2024-12-31', 'Active'),
+    ('SP2025', 'Spring 2025', 'Spring Semester 2025', '2025-01-01', '2025-05-31', 'Active'),
+    ('SU2024', 'Summer 2024', 'Summer Semester 2024', '2024-06-01', '2024-08-31', 'Completed');
+    PRINT 'Sample semesters created';
+END
+GO
+
+-- Insert Sample Student Groups
+IF NOT EXISTS (SELECT * FROM student_groups WHERE group_code = 'SE1701')
+BEGIN
+    INSERT INTO student_groups (group_code, group_name, semester_id, mentor_id, description, max_members, status)
+    VALUES 
+    ('SE1701', 'SmartTeam PIMS Group 1', (SELECT id FROM semesters WHERE code = 'FA2024'), 
+     (SELECT id FROM users WHERE username = 'mentor@fpt.edu.vn'), 
+     'Project Information Management System Development Group', 5, 'Active'),
+    ('SE1702', 'SmartTeam PIMS Group 2', (SELECT id FROM semesters WHERE code = 'FA2024'),
+     (SELECT id FROM users WHERE username = 'mentor2@fpt.edu.vn'),
+     'Project Information Management System Maintenance Group', 5, 'Active'),
+    ('SE1704', 'EcoTrack Mobile Team', (SELECT id FROM semesters WHERE code = 'FA2024'),
+     (SELECT id FROM users WHERE username = 'mentor3@fpt.edu.vn'),
+     'Environmental Tracking Mobile App Development', 4, 'Active');
+    PRINT 'Sample student groups created';
+END
+GO
+
+-- Insert Sample Group Members
+IF NOT EXISTS (SELECT * FROM group_members WHERE group_id = (SELECT id FROM student_groups WHERE group_code = 'SE1701') AND student_id = (SELECT id FROM users WHERE username = 'student@fpt.edu.vn'))
+BEGIN
+    INSERT INTO group_members (group_id, student_id, role, status)
+    VALUES 
+    -- Group SE1701
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1701'), 
+     (SELECT id FROM users WHERE username = 'student@fpt.edu.vn'), 'Leader', 'Active'),
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1701'),
+     (SELECT id FROM users WHERE username = 'student2@fpt.edu.vn'), 'Member', 'Active'),
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1701'),
+     (SELECT id FROM users WHERE username = 'student4@fpt.edu.vn'), 'Member', 'Active'),
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1701'),
+     (SELECT id FROM users WHERE username = 'student5@fpt.edu.vn'), 'Member', 'Active'),
+    
+    -- Group SE1702
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1702'),
+     (SELECT id FROM users WHERE username = 'student3@fpt.edu.vn'), 'Leader', 'Active'),
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1702'),
+     (SELECT id FROM users WHERE username = 'student6@fpt.edu.vn'), 'Member', 'Active'),
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1702'),
+     (SELECT id FROM users WHERE username = 'student7@fpt.edu.vn'), 'Member', 'Active'),
+    
+    -- Group SE1704
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1704'),
+     (SELECT id FROM users WHERE username = 'student8@fpt.edu.vn'), 'Leader', 'Active');
+    
+    PRINT 'Sample group members created';
+END
+GO
+
+-- Insert Sample Defense Schedules
+IF NOT EXISTS (SELECT * FROM defense_schedules WHERE group_id = (SELECT id FROM student_groups WHERE group_code = 'SE1701'))
+BEGIN
+    INSERT INTO defense_schedules (group_id, project_id, defense_date, defense_location, examiner_id, committee_id, status, notes)
+    VALUES 
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1701'),
+     (SELECT id FROM projects WHERE group_id = 'SE1701' LIMIT 1),
+     '2024-12-15 09:00:00', 'Room 301 - Building A',
+     (SELECT id FROM users WHERE username = 'mentor@fpt.edu.vn'),
+     (SELECT id FROM users WHERE username = 'committee@fpt.edu.vn'),
+     'Scheduled', 'Final defense for SmartTeam PIMS Project'),
+    
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1702'),
+     (SELECT id FROM projects WHERE group_id = 'SE1702' LIMIT 1),
+     '2024-12-16 10:00:00', 'Room 302 - Building A',
+     (SELECT id FROM users WHERE username = 'mentor2@fpt.edu.vn'),
+     (SELECT id FROM users WHERE username = 'committee2@fpt.edu.vn'),
+     'Scheduled', 'Mid-term defense'),
+    
+    ((SELECT id FROM student_groups WHERE group_code = 'SE1704'),
+     (SELECT id FROM projects WHERE group_id = 'SE1704' LIMIT 1),
+     '2024-12-17 14:00:00', 'Room 401 - Building B',
+     (SELECT id FROM users WHERE username = 'mentor3@fpt.edu.vn'),
+     (SELECT id FROM users WHERE username = 'committee@fpt.edu.vn'),
+     'Scheduled', 'EcoTrack Mobile App Final Defense');
+    
+    PRINT 'Sample defense schedules created';
+END
+GO
+
+-- Insert Sample Evaluations
+IF NOT EXISTS (SELECT * FROM evaluations WHERE defense_id = (SELECT TOP 1 id FROM defense_schedules))
+BEGIN
+    DECLARE @defense1_id BIGINT = (SELECT TOP 1 id FROM defense_schedules ORDER BY id);
+    
+    INSERT INTO evaluations (defense_id, group_id, evaluator_id, technical_score, presentation_score, innovation_score, overall_score, feedback, recommendation)
+    VALUES 
+    (@defense1_id,
+     (SELECT id FROM student_groups WHERE group_code = 'SE1701'),
+     (SELECT id FROM users WHERE username = 'committee@fpt.edu.vn'),
+     8.5, 8.0, 8.5, 8.3, 'Excellent project with good technical implementation', 'Pass');
+    
+    PRINT 'Sample evaluations created';
 END
 GO
 

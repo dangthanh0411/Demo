@@ -35,11 +35,16 @@ public class UserService {
         });
     }
 
-    public Optional<User> updateProfile(String username, String fullName, String phone, String department) {
+    public Optional<User> updateProfile(String username, String fullName, String phone, String department, 
+                                         String className, String semester, String campus, String avatarUrl) {
         return findByUsername(username).map(user -> {
             user.setFullName(fullName);
             user.setPhone(phone);
             user.setDepartment(department);
+            user.setClassName(className);
+            user.setSemester(semester);
+            user.setCampus(campus);
+            user.setAvatarUrl(avatarUrl);
             user.setProfileComplete(true);
             return save(user);
         });

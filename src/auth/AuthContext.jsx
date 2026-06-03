@@ -126,6 +126,32 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfileExtended = async ({ fullName, phone, department, className, semester, campus, avatarUrl }) => {
+    if (!user) {
+      return { success: false, message: 'Người dùng chưa đăng nhập.' };
+    }
+
+    try {
+      const response = await api.put('/auth/profile', {
+        username: user.username,
+        fullName,
+        phone,
+        department,
+        className,
+        semester,
+        campus,
+        avatarUrl,
+      });
+      setUser(response.data);
+      return { success: true, user: response.data };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Không thể cập nhật hồ sơ.',
+      };
+    }
+  };
+
   const logout = () => {
     setUser(null);
   };
@@ -140,6 +166,7 @@ export const AuthProvider = ({ children }) => {
       getPendingAccounts,
       approveAccount,
       completeProfile,
+      updateProfileExtended,
       isAuthenticated: Boolean(user),
     }),
     [user]

@@ -6,12 +6,9 @@ import LoginPage from '../pages/Login/LoginPage';
 import SettingsPage from '../pages/Settings/SettingsPage';
 import ProfilePage from '../pages/Profile/ProfilePage';
 import RegisterPage from '../pages/Register/RegisterPage';
-import ProjectsPage from '../pages/Projects/ProjectsPage';
-import TasksPage from '../pages/Tasks/TasksPage';
-import MembersPage from '../pages/Members/MembersPage';
 import { useAuth } from '../auth/AuthContext';
 
-// Placeholder for pages still under development
+// Bạn có thể tạo tạm mockup cho các trang khác nếu chưa code để không bị lỗi import
 const PlaceholderPage = ({ name }) => <div className="p-4"><h3>{name} Page sedang thiết kế...</h3></div>;
 
 const ProtectedRoute = ({ children }) => {
@@ -71,12 +68,11 @@ const AppRoutes = () => {
 
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/projects" element={<ProjectsPage />} />
-        <Route path="/tasks" element={<TasksPage />} />
-        <Route path="/members" element={<MembersPage />} />
         <Route path="/semesters" element={<PlaceholderPage name="Semesters" />} />
-        <Route path="/users" element={<MembersPage />} />
+        <Route path="/users" element={<PlaceholderPage name="Users" />} />
         <Route path="/groups" element={<PlaceholderPage name="Student Groups" />} />
+        <Route path="/projects" element={<PlaceholderPage name="Projects" />} />
+        <Route path="/tasks" element={<PlaceholderPage name="Tasks" />} />
         <Route path="/defense" element={<PlaceholderPage name="Defense Schedule" />} />
         <Route path="/evaluations" element={<PlaceholderPage name="Evaluations" />} />
         <Route path="/reports" element={<PlaceholderPage name="Reports" />} />

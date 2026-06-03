@@ -132,12 +132,16 @@ public class AuthController {
         String fullName = body.get("fullName");
         String phone = body.get("phone");
         String department = body.get("department");
+        String className = body.get("className");
+        String semester = body.get("semester");
+        String campus = body.get("campus");
+        String avatarUrl = body.get("avatarUrl");
 
         if (username == null || fullName == null || phone == null || department == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Thiếu thông tin hồ sơ."));
+            return ResponseEntity.badRequest().body(Map.of("message", "Thiếu thông tin bắt buộc."));
         }
 
-        return userService.updateProfile(username.trim().toLowerCase(), fullName, phone, department)
+        return userService.updateProfile(username.trim().toLowerCase(), fullName, phone, department, className, semester, campus, avatarUrl)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

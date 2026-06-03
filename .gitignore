@@ -7,10 +7,22 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Node modules and build output at root or subfolders
 node_modules
 dist
 dist-ssr
 *.local
+tools
+
+# Frontend-specific ignore paths
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.env
+
+# Backend-specific ignore paths
+backend/target/
+backend/tools/
 
 # Editor directories and files
 .vscode/*

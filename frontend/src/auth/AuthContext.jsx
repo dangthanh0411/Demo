@@ -27,6 +27,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, [user]);
 
+  const getErrorMessage = (error, fallback) => {
+    if (!error.response) {
+      return 'Không kết nối được backend. Hãy chạy backend trước (npm run backend).';
+    }
+    return error.response?.data?.message || fallback;
+  };
+
   const login = async ({ username, password, role }) => {
     try {
       const response = await api.post('/auth/login', {
@@ -46,7 +53,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        message: error.response?.data?.message || 'Không thể đăng nhập.',
+        message: getErrorMessage(error, 'Không thể đăng nhập.'),
       };
     }
   };
@@ -62,7 +69,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        message: error.response?.data?.message || 'Không thể đăng ký.',
+        message: getErrorMessage(error, 'Không thể đăng ký.'),
       };
     }
   };

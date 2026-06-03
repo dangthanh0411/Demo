@@ -1,16 +1,48 @@
 // src/routes/AppRoutes.jsx
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
-import DashboardPage from '../pages/Dashboard/DashboardPage';
 import LoginPage from '../pages/Login/LoginPage';
 import SettingsPage from '../pages/Settings/SettingsPage';
 import ProfilePage from '../pages/Profile/ProfilePage';
 import RegisterPage from '../pages/Register/RegisterPage';
 import { useAuth } from '../auth/AuthContext';
 
-// Bạn có thể tạo tạm mockup cho các trang khác nếu chưa code để không bị lỗi import
-const PlaceholderPage = ({ name }) => <div className="p-4"><h3>{name} Page sedang thiết kế...</h3></div>;
+// IMPORT CÁC DASHBOARD PHÂN THEO QUYỀN (ROLE)
+import AdminDashboard from '../pages/Dashboard/Admin/DashboardPage';
+import StudentDashboard from '../pages/Dashboard/Student/StudentDashboard';
+import MentorDashboard from '../pages/Dashboard/Mentor/MentorDashboard';
+import CommitteeDashboard from '../pages/Dashboard/Commitee/CommitteeDashboard'; // Thư mục Commitee viết 1 chữ t theo cấu trúc folder của bạn
 
+// IMPORT TRANG MY COURSE CỦA STUDENT
+import MyCourse from '../pages/Dashboard/Student/MyCourse';
+
+// Component tạm thời hiển thị cho các chức năng đang phát triển
+const PlaceholderPage = ({ name }) => (
+  <div className="p-4">
+    <h3 className="text-secondary">{name} Page đang trong quá trình thiết kế...</h3>
+  </div>
+);
+
+// BỘ ĐIỀU HƯỚNG DASHBOARD DỰA TRÊN ROLE CỦA USER KHI ĐĂNG NHẬP
+const DashboardResolver = () => {
+  const auth = useAuth();
+  const role = auth.user?.role;
+
+  switch (role) {
+    case 'Admin':
+      return <AdminDashboard />;
+    case 'Student':
+      return <StudentDashboard />;
+    case 'Mentor':
+      return <MentorDashboard />;
+    case 'Committee':
+      return <CommitteeDashboard />;
+    default:
+      return <Navigate to="/login" replace />;
+  }
+};
+
+// Component bảo vệ tuyến đường (Chỉ cho phép truy cập nếu đã login)
 const ProtectedRoute = ({ children }) => {
   const auth = useAuth();
   if (!auth.isAuthenticated) {
@@ -32,10 +64,10 @@ const AppRoutes = () => {
 
   return (
     <Routes>
-      <Route
-        path="/"
-        element={<Navigate to={defaultRedirect} replace />}
-      />
+      {/* Route gốc / điều hướng linh hoạt */}
+      <Route path="/" element={<Navigate to={defaultRedirect} replace />} />
+      
+      {/* Route Login */}
       <Route
         path="/login"
         element={
@@ -50,7 +82,11 @@ const AppRoutes = () => {
           )
         }
       />
+      
+      {/* Route Register */}
       <Route path="/register" element={<RegisterPage />} />
+      
+      {/* Route Profile */}
       <Route
         path="/profile"
         element={
@@ -66,8 +102,23 @@ const AppRoutes = () => {
         }
       />
 
+      {/* TẤT CẢ CÁC ROUTE BÊN TRONG ĐỀU ĐƯỢC BẢO VỆ VÀ THỪA HƯỞNG MAINLAYOUT */}
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
-        <Route path="/dashboard" element={<DashboardPage />} />
+        
+        {/* Dashboard động: Tự nhận diện giao diện theo Role */}
+        <Route path="/dashboard" element={<DashboardResolver />} />
+        
+        {/* CÁC ROUTE CHỨC NĂNG CỦA STUDENT (Đã được bổ sung đầy đủ) */}
+        <Route path="/my-courses" element={<MyCourse />} />
+        <Route path="/my-course" element={<MyCourse />} /> {/* Dự phòng trường hợp Sidebar viết không có chữ s */}
+        <Route path="/team-management" element={<PlaceholderPage name="Team Management" />} />
+        <Route path="/ai-matching" element={<PlaceholderPage name="AI Matching Mentor" />} />
+        <Route path="/mentor-requests" element={<PlaceholderPage name="Mentor Requests" />} />
+        <Route path="/project-workspace" element={<PlaceholderPage name="Project Workspace" />} />
+        <Route path="/milestones" element={<PlaceholderPage name="Milestones" />} />
+        <Route path="/submissions" element={<PlaceholderPage name="Submissions" />} />
+
+        {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
         <Route path="/semesters" element={<PlaceholderPage name="Semesters" />} />
         <Route path="/users" element={<PlaceholderPage name="Users" />} />
         <Route path="/groups" element={<PlaceholderPage name="Student Groups" />} />
@@ -79,6 +130,7 @@ const AppRoutes = () => {
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
+      {/* Fallback route nếu đi sai đường dẫn sẽ tự đẩy về trang chủ */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

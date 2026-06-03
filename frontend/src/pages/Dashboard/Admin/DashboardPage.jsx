@@ -1,17 +1,17 @@
 import React from 'react';
 import { Row, Col, Form, Button } from 'react-bootstrap';
 import { FaUserGraduate, FaUsers, FaFolderOpen, FaIdCard, FaDownload } from 'react-icons/fa';
-import StatCard from '../../components/dashboard/StatCard';
-import ProjectStatusChart from '../../components/dashboard/ProjectStatusChart';
-import GroupProgressChart from '../../components/dashboard/GroupProgressChart';
-import RecentProjectsTable from '../../components/dashboard/RecentProjectsTable';
+import StatCard from '../../../components/dashboard/StatCard';
+import ProjectStatusChart from '../../../components/dashboard/ProjectStatusChart';
+import GroupProgressChart from '../../../components/dashboard/GroupProgressChart';
+import RecentProjectsTable from '../../../components/dashboard/RecentProjectsTable';
 
 // ==========================================
 // 1. IMPORT AUTH CONTEXT & CÁC DASHBOARD PHÂN QUYỀN
 // ==========================================
-import { useAuth } from '../../auth/AuthContext';
-import StudentDashboard from './StudentDashboard';
-import MentorDashboard from './MentorDashboard'; // <-- Thêm dòng này để import giao diện Mentor
+import { useAuth } from '../../../auth/AuthContext';
+import StudentDashboard from '../Student/StudentDashboard';
+import MentorDashboard from '../Mentor/MentorDashboard'; // <-- Thêm dòng này để import giao diện Mentor
 
 const DashboardPage = () => {
   // ==========================================

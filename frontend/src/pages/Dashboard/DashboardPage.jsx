@@ -1,3 +1,4 @@
+import React from 'react';
 import { Row, Col, Form, Button } from 'react-bootstrap';
 import { FaUserGraduate, FaUsers, FaFolderOpen, FaIdCard, FaDownload } from 'react-icons/fa';
 import StatCard from '../../components/dashboard/StatCard';
@@ -5,7 +6,33 @@ import ProjectStatusChart from '../../components/dashboard/ProjectStatusChart';
 import GroupProgressChart from '../../components/dashboard/GroupProgressChart';
 import RecentProjectsTable from '../../components/dashboard/RecentProjectsTable';
 
+// ==========================================
+// 1. IMPORT AUTH CONTEXT & CÁC DASHBOARD PHÂN QUYỀN
+// ==========================================
+import { useAuth } from '../../auth/AuthContext';
+import StudentDashboard from './StudentDashboard';
+import MentorDashboard from './MentorDashboard'; // <-- Thêm dòng này để import giao diện Mentor
+
 const DashboardPage = () => {
+  // ==========================================
+  // 2. KIỂM TRA QUYỀN (ROLE) CỦA USER ĐĂNG NHẬP
+  // ==========================================
+  const auth = useAuth();
+  const userRole = auth?.user?.role;
+
+  // Nếu là học sinh, render giao diện StudentDashboard và dừng tại đây
+  if (userRole === 'Student') {
+    return <StudentDashboard />;
+  }
+
+  // Nếu là Giảng viên hướng dẫn, render giao diện MentorDashboard và dừng tại đây
+  if (userRole === 'Mentor') {
+    return <MentorDashboard />; // <-- Thêm luồng chặn và render cho Mentor ở đây
+  }
+
+  // ==========================================
+  // GIỮ NGUYÊN TOÀN BỘ LOGIC VÀ GIAO DIỆN OVERVIEW CŨ (Cho Admin / Staff)
+  // ==========================================
   const pieChartData = [
     { name: 'In Progress', value: 170, percentage: 60 },
     { name: 'Completed', value: 71, percentage: 25 },
@@ -62,7 +89,7 @@ const DashboardPage = () => {
           </Col>
           <Col lg={3} md={6}>
             <Button className="w-100 py-2 rounded-3 border-0 fw-bold shadow-sm d-flex align-items-center justify-content-center" 
-                    style={{ backgroundColor: '#103d2b', fontSize: '0.85rem', height: '40px', letterSpacing: '0.2px' }}>
+                    style={{ backgroundColor: '#103d2b', fontSize: '#0.85rem', height: '40px', letterSpacing: '0.2px' }}>
               Apply Filter
             </Button>
           </Col>

@@ -8,5 +8,8 @@
     "lint:frontend": "npm run lint --prefix frontend",
     "backend": "powershell -ExecutionPolicy Bypass -File ./backend/scripts/start-backend.ps1",
     "dev": "npm run dev:frontend"
+  },
+  "dependencies": {
+    "react-icons": "^5.6.0"
   }
 }

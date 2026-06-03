@@ -1,12 +1,44 @@
 import { NavLink } from 'react-router-dom';
 import { 
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
-  FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog 
+  FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog,
+  FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
+  FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine, FaBell
 } from 'react-icons/fa';
 
+// Import useAuth để nhận biết role tài khoản đang đăng nhập
+import { useAuth } from '../../auth/AuthContext';
+
 const Sidebar = () => {
-  // Thay vì dùng ROUTES.DASHBOARD, chúng ta điền trực tiếp chuỗi đường dẫn '/dashboard' vào đây
-  const menuItems = [
+  const auth = useAuth();
+  const userRole = auth?.user?.role; // Lấy role hiện tại ('Student', 'Mentor', 'Admin'...)
+
+  // 1. DANH SÁCH MENU CHO STUDENT (Khớp thiết kế image_da4a9f.png)
+  const studentMenuItems = [
+    { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
+    { path: '/my-courses', name: 'My Courses', icon: FaGraduationCap },
+    { path: '/team-management', name: 'Team Management', icon: FaUsers },
+    { path: '/ai-matching', name: 'AI Matching', icon: FaBrain },
+    { path: '/mentor-requests', name: 'Mentor Requests', icon: FaHandshake },
+    { path: '/project-workspace', name: 'Project Workspace', icon: FaBriefcase },
+    { path: '/milestones', name: 'Milestones', icon: FaCalendarAlt },
+    { path: '/submissions', name: 'Submissions', icon: FaFileAlt },
+  ];
+
+  // 2. DANH SÁCH MENU CHO MENTOR (Khớp 100% thiết kế hình image_d9ce7b.png)
+  const mentorMenuItems = [
+    { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
+    { path: '/mentor-requests', name: 'Mentor Requests', icon: FaUserPlus },
+    { path: '/assigned-groups', name: 'Assigned Groups', icon: FaUsers },
+    { path: '/review-queue', name: 'Review Queue', icon: FaClipboardList, badge: 3 }, // Có thông báo số 3 màu đỏ
+    { path: '/milestone-reviews', name: 'Milestone Reviews', icon: FaCheckSquare },
+    { path: '/progress-tracking', name: 'Progress Tracking', icon: FaChartLine },
+    { path: '/notifications', name: 'Notifications', icon: FaBell },
+    { path: '/reports', name: 'Reports', icon: FaChartBar },
+  ];
+
+  // 3. DANH SÁCH MENU CHO ADMIN / STAFF (Bộ khung cũ hình image_d9c794.png)
+  const adminMenuItems = [
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
     { path: '/semesters', name: 'Semesters', icon: FaCalendarAlt },
     { path: '/users', name: 'Users', icon: FaUserGraduate },
@@ -18,10 +50,15 @@ const Sidebar = () => {
     { path: '/reports', name: 'Reports', icon: FaChartBar },
   ];
 
+  // 4. KIỂM TRA ROLE ĐỂ CHỌN BỘ MENU PHÙ HỢP
+  let menuItems = adminMenuItems; // Mặc định là Admin
+  if (userRole === 'Student') menuItems = studentMenuItems;
+  if (userRole === 'Mentor') menuItems = mentorMenuItems;
+
   return (
     <div className="d-flex flex-column text-white p-3" style={{ width: '260px', backgroundColor: '#103d2b', minHeight: '100vh' }}>
       
-      {/* Logo Header - Khớp màu xanh lục bảo đặc trưng trong thiết kế */}
+      {/* Logo Header */}
       <div className="text-center my-4">
         <div className="bg-white bg-opacity-10 p-2.5 rounded-3 d-inline-block mb-2">
           <FaUserGraduate size={24} className="text-white" />
@@ -32,14 +69,14 @@ const Sidebar = () => {
         </small>
       </div>
 
-      {/* Danh sách các Menu điều hướng */}
+      {/* Danh sách các Menu điều hướng động */}
       <div className="nav flex-column flex-grow-1 gap-1">
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) => 
-              `d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-decoration-none fw-medium transition-all ${
+              `d-flex align-items-center justify-content-between px-3 py-2.5 rounded-3 text-decoration-none fw-medium transition-all ${
                 isActive 
                   ? 'bg-white bg-opacity-25 text-white fw-bold' 
                   : 'text-white text-opacity-75'
@@ -47,8 +84,19 @@ const Sidebar = () => {
             }
             style={{ fontSize: '0.85rem' }}
           >
-            <item.icon size={16} />
-            <span>{item.name}</span>
+            {/* Khối chứa Icon và Tên Menu */}
+            <div className="d-flex align-items-center gap-3">
+              <item.icon size={16} />
+              <span>{item.name}</span>
+            </div>
+
+            {/* Nếu menu có cấu hình badge (ví dụ số bài cần chấm của Mentor), hiển thị chấm tròn đỏ */}
+            {item.badge && (
+              <span className="badge rounded-circle bg-danger d-flex align-items-center justify-content-center fw-bold" 
+                    style={{ width: '16px', height: '16px', fontSize: '10px', padding: 0 }}>
+                {item.badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </div>

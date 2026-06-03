@@ -6,6 +6,7 @@ import SettingsPage from '../pages/Settings/SettingsPage';
 import ProfilePage from '../pages/Profile/ProfilePage';
 import RegisterPage from '../pages/Register/RegisterPage';
 import { useAuth } from '../auth/AuthContext';
+import TeamManagement from '../pages/Dashboard/Student/TeamManagement';
 
 // IMPORT CÁC DASHBOARD PHÂN THEO QUYỀN (ROLE)
 import AdminDashboard from '../pages/Dashboard/Admin/DashboardPage';
@@ -108,10 +109,13 @@ const AppRoutes = () => {
         {/* Dashboard động: Tự nhận diện giao diện theo Role */}
         <Route path="/dashboard" element={<DashboardResolver />} />
         
-        {/* CÁC ROUTE CHỨC NĂNG CỦA STUDENT (Đã được bổ sung đầy đủ) */}
+        {/* CÁC ROUTE CHỨC NĂNG CỦA STUDENT */}
         <Route path="/my-courses" element={<MyCourse />} />
-        <Route path="/my-course" element={<MyCourse />} /> {/* Dự phòng trường hợp Sidebar viết không có chữ s */}
-        <Route path="/team-management" element={<PlaceholderPage name="Team Management" />} />
+        <Route path="/my-course" element={<MyCourse />} />
+        
+        {/* ĐÃ THAY THẾ PLACEHOLDER THÀNH COMPONENT THẬT Ở ĐÂY */}
+        <Route path="/team-management" element={<TeamManagement />} /> 
+        
         <Route path="/ai-matching" element={<PlaceholderPage name="AI Matching Mentor" />} />
         <Route path="/mentor-requests" element={<PlaceholderPage name="Mentor Requests" />} />
         <Route path="/project-workspace" element={<PlaceholderPage name="Project Workspace" />} />

@@ -7,7 +7,11 @@ import ProfilePage from '../pages/Profile/ProfilePage';
 import RegisterPage from '../pages/Register/RegisterPage';
 import { useAuth } from '../auth/AuthContext';
 import TeamManagement from '../pages/Dashboard/Student/TeamManagement';
-import MentorRequests from '../pages/Dashboard/Student/MentorRequests'; // ◄ ĐÃ THÊM IMPORT MENTOR REQUESTS TẠI ĐÂY
+import MentorRequests from '../pages/Dashboard/Student/MentorRequests';
+import AIMatching from '../pages/Dashboard/Student/AIMatching';
+import ProjectWorkspace from '../pages/Dashboard/Student/ProjectWorkspace';
+import Milestones from '../pages/Dashboard/Student/Milestones';
+import Submissions from '../pages/Dashboard/Student/Submissions'; // ◄ ĐÃ THÊM IMPORT SUBMISSIONS TẠI ĐÂY
 
 // IMPORT CÁC DASHBOARD PHÂN THEO QUYỀN (ROLE)
 import AdminDashboard from '../pages/Dashboard/Admin/DashboardPage';
@@ -114,15 +118,13 @@ const AppRoutes = () => {
         <Route path="/my-courses" element={<MyCourse />} />
         <Route path="/my-course" element={<MyCourse />} />
         <Route path="/team-management" element={<TeamManagement />} /> 
-        
-        <Route path="/ai-matching" element={<PlaceholderPage name="AI Matching Mentor" />} />
+        <Route path="/ai-matching" element={<AIMatching />} /> 
+        <Route path="/mentor-requests" element={<MentorRequests />} /> 
+        <Route path="/project-workspace" element={<ProjectWorkspace />} /> 
+        <Route path="/milestones" element={<Milestones />} /> 
         
         {/* ĐÃ THAY THẾ PLACEHOLDER THÀNH COMPONENT THẬT Ở ĐÂY */}
-        <Route path="/mentor-requests" element={<MentorRequests />} /> 
-        
-        <Route path="/project-workspace" element={<PlaceholderPage name="Project Workspace" />} />
-        <Route path="/milestones" element={<PlaceholderPage name="Milestones" />} />
-        <Route path="/submissions" element={<PlaceholderPage name="Submissions" />} />
+        <Route path="/submissions" element={<Submissions />} /> 
 
         {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
         <Route path="/semesters" element={<PlaceholderPage name="Semesters" />} />

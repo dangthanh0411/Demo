@@ -3,7 +3,8 @@ import {
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
   FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog,
   FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
-  FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine, FaBell
+  FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine, FaBell,
+  FaPlay // Import thêm icon Play cho nút Start Review của hội đồng
 } from 'react-icons/fa';
 
 // Import useAuth để nhận biết role tài khoản đang đăng nhập
@@ -11,7 +12,7 @@ import { useAuth } from '../../auth/AuthContext';
 
 const Sidebar = () => {
   const auth = useAuth();
-  const userRole = auth?.user?.role; // Lấy role hiện tại ('Student', 'Mentor', 'Admin'...)
+  const userRole = auth?.user?.role; // Lấy role hiện tại ('Student', 'Mentor', 'Committee', 'Admin'...)
 
   // 1. DANH SÁCH MENU CHO STUDENT (Khớp thiết kế image_da4a9f.png)
   const studentMenuItems = [
@@ -30,14 +31,25 @@ const Sidebar = () => {
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
     { path: '/mentor-requests', name: 'Mentor Requests', icon: FaUserPlus },
     { path: '/assigned-groups', name: 'Assigned Groups', icon: FaUsers },
-    { path: '/review-queue', name: 'Review Queue', icon: FaClipboardList, badge: 3 }, // Có thông báo số 3 màu đỏ
+    { path: '/review-queue', name: 'Review Queue', icon: FaClipboardList, badge: 3 },
     { path: '/milestone-reviews', name: 'Milestone Reviews', icon: FaCheckSquare },
     { path: '/progress-tracking', name: 'Progress Tracking', icon: FaChartLine },
     { path: '/notifications', name: 'Notifications', icon: FaBell },
     { path: '/reports', name: 'Reports', icon: FaChartBar },
   ];
 
-  // 3. DANH SÁCH MENU CHO ADMIN / STAFF (Bộ khung cũ hình image_d9c794.png)
+  // 3. DANH SÁCH MENU CHO COMMITTEE (Khớp 100% hình thiết kế mẫu image_d961a1.png)
+  const committeeMenuItems = [
+    { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
+    { path: '/evaluation-board', name: 'Evaluation Board', icon: FaClipboardList },
+    { path: '/final-evaluations', name: 'Final Evaluation List', icon: FaCheckSquare },
+    { path: '/defense-schedule', name: 'Defense Schedule', icon: FaCalendarAlt },
+    { path: '/project-archives', name: 'Project Archives', icon: FaFolderOpen },
+    { path: '/published-results', name: 'Published Results', icon: FaClipboardCheck },
+    { path: '/reports', name: 'Reports', icon: FaChartBar },
+  ];
+
+  // 4. DANH SÁCH MENU CHO ADMIN / STAFF (Bộ khung cũ hình image_d9c794.png)
   const adminMenuItems = [
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
     { path: '/semesters', name: 'Semesters', icon: FaCalendarAlt },
@@ -50,10 +62,11 @@ const Sidebar = () => {
     { path: '/reports', name: 'Reports', icon: FaChartBar },
   ];
 
-  // 4. KIỂM TRA ROLE ĐỂ CHỌN BỘ MENU PHÙ HỢP
-  let menuItems = adminMenuItems; // Mặc định là Admin
+  // 5. KIỂM TRA ROLE ĐỂ CHỌN BỘ MENU PHÙ HỢP
+  let menuItems = adminMenuItems; // Mặc định ban đầu là Admin
   if (userRole === 'Student') menuItems = studentMenuItems;
   if (userRole === 'Mentor') menuItems = mentorMenuItems;
+  if (userRole === 'Committee') menuItems = committeeMenuItems; // Rẽ nhánh cho hội đồng chấm bài
 
   return (
     <div className="d-flex flex-column text-white p-3" style={{ width: '260px', backgroundColor: '#103d2b', minHeight: '100vh' }}>
@@ -68,6 +81,20 @@ const Sidebar = () => {
           Academic Excellence
         </small>
       </div>
+
+      {/* NÚT START REVIEW ĐẶC THÙ: Chỉ hiển thị khi đăng nhập với quyền Committee (Hình image_d961a1.png) */}
+      {userRole === 'Committee' && (
+        <div className="mb-3 px-1">
+          <button 
+            className="btn btn-light w-100 py-2 rounded-3 fw-bold d-flex align-items-center justify-content-center gap-2 border-0 shadow-sm transition-all"
+            style={{ color: '#103d2b', fontSize: '0.82rem' }}
+            onClick={() => alert('Bắt đầu chuỗi hội đồng đánh giá và chấm điểm dự án!')}
+          >
+            <FaPlay size={10} style={{ transform: 'translateY(-0.5px)' }} />
+            <span>Start Review</span>
+          </button>
+        </div>
+      )}
 
       {/* Danh sách các Menu điều hướng động */}
       <div className="nav flex-column flex-grow-1 gap-1">
@@ -90,7 +117,7 @@ const Sidebar = () => {
               <span>{item.name}</span>
             </div>
 
-            {/* Nếu menu có cấu hình badge (ví dụ số bài cần chấm của Mentor), hiển thị chấm tròn đỏ */}
+            {/* Nếu menu có cấu hình badge thông báo (như Review Queue của Mentor) */}
             {item.badge && (
               <span className="badge rounded-circle bg-danger d-flex align-items-center justify-content-center fw-bold" 
                     style={{ width: '16px', height: '16px', fontSize: '10px', padding: 0 }}>

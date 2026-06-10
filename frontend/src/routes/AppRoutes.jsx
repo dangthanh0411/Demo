@@ -17,7 +17,14 @@ import Submissions from '../pages/Dashboard/Student/Submissions'; // ◄ ĐÃ TH
 import AdminDashboard from '../pages/Dashboard/Admin/DashboardPage';
 import StudentDashboard from '../pages/Dashboard/Student/StudentDashboard';
 import MentorDashboard from '../pages/Dashboard/Mentor/MentorDashboard';
-import CommitteeDashboard from '../pages/Dashboard/Commitee/CommitteeDashboard'; // Thư mục Commitee viết 1 chữ t theo cấu trúc folder của bạn
+import CommitteeDashboard from '../pages/Dashboard/Commitee/CommitteeDashboard';
+import MentorClasses from '../pages/Dashboard/Mentor/MentorClasses';
+import MentorClassDetail from '../pages/Dashboard/Mentor/MentorClassDetail';
+import CommitteeFeedback from '../pages/Dashboard/Commitee/CommitteeFeedback';
+import CommitteeGradingSchedule from '../pages/Dashboard/Commitee/CommitteeGradingSchedule';
+import MentorIncomingRequests from '../pages/Dashboard/Mentor/MentorIncomingRequests';
+import MentorReviewQueue from '../pages/Dashboard/Mentor/MentorReviewQueue';
+import MentorProgressTracking from '../pages/Dashboard/Mentor/MentorProgressTracking';
 
 // IMPORT TRANG MY COURSE CỦA STUDENT
 import MyCourse from '../pages/Dashboard/Student/MyCourse';
@@ -46,6 +53,14 @@ const DashboardResolver = () => {
     default:
       return <Navigate to="/login" replace />;
   }
+};
+
+const RoleRoute = ({ role, children }) => {
+  const auth = useAuth();
+  if (auth.user?.role !== role) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
 };
 
 // Component bảo vệ tuyến đường (Chỉ cho phép truy cập nếu đã login)
@@ -124,7 +139,18 @@ const AppRoutes = () => {
         <Route path="/milestones" element={<Milestones />} /> 
         
         {/* ĐÃ THAY THẾ PLACEHOLDER THÀNH COMPONENT THẬT Ở ĐÂY */}
-        <Route path="/submissions" element={<Submissions />} /> 
+        <Route path="/submissions" element={<Submissions />} />
+
+        {/* MENTOR */}
+        <Route path="/mentor/classes" element={<RoleRoute role="Mentor"><MentorClasses /></RoleRoute>} />
+        <Route path="/mentor/classes/:classId" element={<RoleRoute role="Mentor"><MentorClassDetail /></RoleRoute>} />
+        <Route path="/mentor/requests" element={<RoleRoute role="Mentor"><MentorIncomingRequests /></RoleRoute>} />
+        <Route path="/mentor/review-queue" element={<RoleRoute role="Mentor"><MentorReviewQueue /></RoleRoute>} />
+        <Route path="/mentor/progress" element={<RoleRoute role="Mentor"><MentorProgressTracking /></RoleRoute>} />
+
+        {/* COMMITTEE */}
+        <Route path="/committee/feedback" element={<RoleRoute role="Committee"><CommitteeFeedback /></RoleRoute>} />
+        <Route path="/committee/grading-schedule" element={<RoleRoute role="Committee"><CommitteeGradingSchedule /></RoleRoute>} />
 
         {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
         <Route path="/semesters" element={<PlaceholderPage name="Semesters" />} />

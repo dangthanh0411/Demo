@@ -1,9 +1,9 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
   FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog,
   FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
-  FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine, FaBell,
+  FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine,
   FaPlay // Import thêm icon Play cho nút Start Review của hội đồng
 } from 'react-icons/fa';
 
@@ -12,7 +12,8 @@ import { useAuth } from '../../auth/AuthContext';
 
 const Sidebar = () => {
   const auth = useAuth();
-  const userRole = auth?.user?.role; // Lấy role hiện tại ('Student', 'Mentor', 'Committee', 'Admin'...)
+  const navigate = useNavigate();
+  const userRole = auth?.user?.role;
 
   // 1. DANH SÁCH MENU CHO STUDENT (Khớp thiết kế image_da4a9f.png)
   const studentMenuItems = [
@@ -26,24 +27,22 @@ const Sidebar = () => {
     { path: '/submissions', name: 'Submissions', icon: FaFileAlt },
   ];
 
-  // 2. DANH SÁCH MENU CHO MENTOR (Khớp 100% thiết kế hình image_d9ce7b.png)
+  // 2. DANH SÁCH MENU CHO MENTOR
   const mentorMenuItems = [
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
-    { path: '/mentor-requests', name: 'Mentor Requests', icon: FaUserPlus },
-    { path: '/assigned-groups', name: 'Assigned Groups', icon: FaUsers },
-    { path: '/review-queue', name: 'Review Queue', icon: FaClipboardList, badge: 3 },
-    { path: '/milestone-reviews', name: 'Milestone Reviews', icon: FaCheckSquare },
-    { path: '/progress-tracking', name: 'Progress Tracking', icon: FaChartLine },
-    { path: '/notifications', name: 'Notifications', icon: FaBell },
+    { path: '/mentor/classes', name: 'Class', icon: FaGraduationCap },
+    { path: '/mentor/requests', name: 'Mentor Requests', icon: FaUserPlus },
+    { path: '/mentor/review-queue', name: 'Review Queue', icon: FaClipboardList, badge: 3 },
+    { path: '/mentor/progress', name: 'Progress Tracking', icon: FaChartLine },
     { path: '/reports', name: 'Reports', icon: FaChartBar },
   ];
 
-  // 3. DANH SÁCH MENU CHO COMMITTEE (Khớp 100% hình thiết kế mẫu image_d961a1.png)
+  // 3. DANH SÁCH MENU CHO COMMITTEE
   const committeeMenuItems = [
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
-    { path: '/evaluation-board', name: 'Evaluation Board', icon: FaClipboardList },
+    { path: '/committee/feedback', name: 'Mentor Feedback', icon: FaClipboardList },
+    { path: '/committee/grading-schedule', name: 'Lịch chấm điểm', icon: FaCalendarAlt },
     { path: '/final-evaluations', name: 'Final Evaluation List', icon: FaCheckSquare },
-    { path: '/defense-schedule', name: 'Defense Schedule', icon: FaCalendarAlt },
     { path: '/project-archives', name: 'Project Archives', icon: FaFolderOpen },
     { path: '/published-results', name: 'Published Results', icon: FaClipboardCheck },
     { path: '/reports', name: 'Reports', icon: FaChartBar },
@@ -88,7 +87,7 @@ const Sidebar = () => {
           <button 
             className="btn btn-light w-100 py-2 rounded-3 fw-bold d-flex align-items-center justify-content-center gap-2 border-0 shadow-sm transition-all"
             style={{ color: '#103d2b', fontSize: '0.82rem' }}
-            onClick={() => alert('Bắt đầu chuỗi hội đồng đánh giá và chấm điểm dự án!')}
+            onClick={() => navigate('/committee/grading-schedule')}
           >
             <FaPlay size={10} style={{ transform: 'translateY(-0.5px)' }} />
             <span>Start Review</span>

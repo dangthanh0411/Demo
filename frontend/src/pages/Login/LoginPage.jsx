@@ -107,7 +107,7 @@ const LoginPage = () => {
       <div className="login-form-panel">
         <div className="login-form-inner">
           <div className="login-form-logo">
-            <img src="/images/fpt-brand.jpg" alt="FPT" />
+            <img src="/images/fpt-logo.png" alt="FPT" />
             <div className="login-form-logo-text">
               <h2>SmartTeam PIMS</h2>
               <p className="login-form-tagline">SWP391 · Capstone Project Platform</p>

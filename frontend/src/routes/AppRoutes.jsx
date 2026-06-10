@@ -24,6 +24,7 @@ import CommitteeGradingSchedule from '../pages/Dashboard/Commitee/CommitteeGradi
 import MentorIncomingRequests from '../pages/Dashboard/Mentor/MentorIncomingRequests';
 import MentorReviewQueue from '../pages/Dashboard/Mentor/MentorReviewQueue';
 import MentorProgressTracking from '../pages/Dashboard/Mentor/MentorProgressTracking';
+import MentorReports from '../pages/Dashboard/Mentor/MentorReports';
 
 // IMPORT TRANG MY COURSE CỦA STUDENT
 import MyCourse from '../pages/Dashboard/Student/MyCourse';
@@ -69,6 +70,14 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
   return children;
+};
+
+const ReportsResolver = () => {
+  const auth = useAuth();
+  if (auth.user?.role === 'Mentor') {
+    return <MentorReports />;
+  }
+  return <PlaceholderPage name="Reports" />;
 };
 
 const AppRoutes = () => {
@@ -128,7 +137,7 @@ const AppRoutes = () => {
         <Route path="/tasks" element={<PlaceholderPage name="Tasks" />} />
         <Route path="/defense" element={<PlaceholderPage name="Defense Schedule" />} />
         <Route path="/evaluations" element={<PlaceholderPage name="Evaluations" />} />
-        <Route path="/reports" element={<PlaceholderPage name="Reports" />} />
+        <Route path="/reports" element={<ReportsResolver />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 

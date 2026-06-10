@@ -133,7 +133,7 @@ const MentorDashboard = () => {
               </div>
             </div>
             <div className="text-center mt-3 pt-2 border-top border-light">
-              <Button variant="link" className="text-decoration-none text-success p-0 fw-bold small w-100" onClick={() => navigate('/mentor/progress')}>
+              <Button variant="link" className="text-decoration-none text-success p-0 fw-bold small w-100" onClick={() => navigate('/reports')}>
                 View All Risk Reports <FaExternalLinkAlt size={10} />
               </Button>
             </div>

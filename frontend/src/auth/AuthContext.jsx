@@ -43,13 +43,8 @@ export const AuthProvider = ({ children }) => {
       });
 
       const payload = response.data;
-      if (payload?.status === 'profileRequired') {
-        setUser(payload.user);
-        return { success: true, profileRequired: true, user: payload.user };
-      }
-
       setUser(payload);
-      return { success: true, profileRequired: false, user: payload };
+      return { success: true, user: payload };
     } catch (error) {
       return {
         success: false,

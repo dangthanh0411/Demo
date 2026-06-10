@@ -23,6 +23,7 @@ frontend/.env
 # Backend-specific ignore paths
 backend/target/
 backend/tools/
+backend/data/
 
 # Editor directories and files
 .vscode/*

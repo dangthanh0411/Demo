@@ -1,14 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Row, Col, Card, Badge, Button, Table, ProgressBar, Nav } from 'react-bootstrap';
 import { FaArrowLeft, FaFolderOpen, FaUsers } from 'react-icons/fa';
-import { getMentorClassById } from '../../../data/mentorClassData';
+import { useAuth } from '../../../auth/AuthContext';
+import { getMentorClassDetail } from '../../../api/mentorService';
 
 const MentorClassDetail = () => {
   const { classId } = useParams();
   const navigate = useNavigate();
-  const classData = getMentorClassById(classId);
+  const auth = useAuth();
+  const [classData, setClassData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('projects');
+
+  useEffect(() => {
+    if (!auth.user?.id || !classId) return;
+    getMentorClassDetail(auth.user.id, classId)
+      .then(setClassData)
+      .finally(() => setLoading(false));
+  }, [auth.user?.id, classId]);
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải...</div>;
+  }
 
   if (!classData) {
     return (
@@ -53,7 +67,7 @@ const MentorClassDetail = () => {
             style={activeTab === 'projects' ? { backgroundColor: '#103d2b' } : {}}
           >
             <FaFolderOpen className="me-2" size={14} />
-            Project ({classData.projects.length})
+            Project ({classData.projects?.length || 0})
           </Nav.Link>
         </Nav.Item>
         <Nav.Item>
@@ -64,14 +78,14 @@ const MentorClassDetail = () => {
             style={activeTab === 'groups' ? { backgroundColor: '#103d2b' } : {}}
           >
             <FaUsers className="me-2" size={14} />
-            Nhóm sinh viên ({classData.groups.length})
+            Nhóm sinh viên ({classData.groups?.length || 0})
           </Nav.Link>
         </Nav.Item>
       </Nav>
 
       {activeTab === 'projects' && (
         <Row className="g-3">
-          {classData.projects.map((project) => (
+          {(classData.projects || []).map((project) => (
             <Col key={project.id} lg={6}>
               <Card className="border-0 shadow-sm rounded-4 h-100">
                 <Card.Body className="p-4">
@@ -109,12 +123,12 @@ const MentorClassDetail = () => {
                 </tr>
               </thead>
               <tbody>
-                {classData.groups.map((group) => (
+                {(classData.groups || []).map((group) => (
                   <tr key={group.id}>
                     <td className="ps-4 fw-bold">{group.id}</td>
                     <td>{group.name}</td>
                     <td>{group.project}</td>
-                    <td className="small text-secondary">{group.members.join(', ')}</td>
+                    <td className="small text-secondary">{group.members?.join(', ')}</td>
                     <td style={{ minWidth: 120 }}>
                       <div className="d-flex align-items-center gap-2">
                         <ProgressBar now={group.progress} variant="success" style={{ height: 6, flex: 1 }} className="rounded-pill" />

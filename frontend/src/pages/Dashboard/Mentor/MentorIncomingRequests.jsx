@@ -1,32 +1,48 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, Badge, Button, Row, Col, Modal, Form } from 'react-bootstrap';
 import { FaUserPlus, FaCheck, FaTimes, FaExternalLinkAlt } from 'react-icons/fa';
-import { mentorIncomingRequests } from '../../../data/mentorWorkflowData';
+import { useAuth } from '../../../auth/AuthContext';
+import {
+  acceptMentorRequest,
+  declineMentorRequest,
+  getMentorIncomingRequests,
+} from '../../../api/mentorService';
 
 const MentorIncomingRequests = () => {
-  const [requests, setRequests] = useState(mentorIncomingRequests);
+  const auth = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [declineTarget, setDeclineTarget] = useState(null);
   const [declineReason, setDeclineReason] = useState('');
 
+  const loadRequests = useCallback(async () => {
+    if (!auth.user?.id) return;
+    setLoading(true);
+    try {
+      const data = await getMentorIncomingRequests(auth.user.id);
+      setRequests(data);
+    } finally {
+      setLoading(false);
+    }
+  }, [auth.user?.id]);
+
+  useEffect(() => {
+    loadRequests();
+  }, [loadRequests]);
+
   const pendingCount = requests.filter((r) => r.status === 'Pending').length;
 
-  const handleAccept = (id) => {
-    setRequests((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: 'Accepted' } : item))
-    );
+  const handleAccept = async (id) => {
+    await acceptMentorRequest(auth.user.id, id);
+    loadRequests();
   };
 
-  const handleDecline = () => {
+  const handleDecline = async () => {
     if (!declineTarget) return;
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === declineTarget.id
-          ? { ...item, status: 'Declined', declineReason: declineReason || 'Không phù hợp lịch hướng dẫn hiện tại.' }
-          : item
-      )
-    );
+    await declineMentorRequest(auth.user.id, declineTarget.id, declineReason);
     setDeclineTarget(null);
     setDeclineReason('');
+    loadRequests();
   };
 
   const statusBadge = (status) => {
@@ -34,6 +50,10 @@ const MentorIncomingRequests = () => {
     if (status === 'Declined') return 'danger';
     return 'warning';
   };
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải...</div>;
+  }
 
   return (
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>

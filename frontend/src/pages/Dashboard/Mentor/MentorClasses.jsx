@@ -1,10 +1,28 @@
+import { useEffect, useState } from 'react';
 import { Row, Col, Card, Badge, Button } from 'react-bootstrap';
 import { FaGraduationCap, FaUsers, FaFolderOpen, FaArrowRight } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import { mentorClasses } from '../../../data/mentorClassData';
+import { useAuth } from '../../../auth/AuthContext';
+import { getMentorClasses } from '../../../api/mentorService';
 
 const MentorClasses = () => {
   const navigate = useNavigate();
+  const auth = useAuth();
+  const [classes, setClasses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!auth.user?.id) return;
+    getMentorClasses(auth.user.id)
+      .then(setClasses)
+      .catch(() => setError('Không tải được danh sách lớp.'))
+      .finally(() => setLoading(false));
+  }, [auth.user?.id]);
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải...</div>;
+  }
 
   return (
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
@@ -15,8 +33,10 @@ const MentorClasses = () => {
         </p>
       </div>
 
+      {error && <p className="text-danger">{error}</p>}
+
       <Row className="g-3">
-        {mentorClasses.map((item) => (
+        {classes.map((item) => (
           <Col key={item.id} lg={6}>
             <Card className="border-0 shadow-sm rounded-4 h-100">
               <Card.Body className="p-4">
@@ -45,11 +65,11 @@ const MentorClasses = () => {
                 <div className="d-flex gap-4 mb-4">
                   <div className="d-flex align-items-center gap-2 text-secondary small">
                     <FaFolderOpen size={14} />
-                    <span>{item.projects.length} Projects</span>
+                    <span>{item.projects?.length || 0} Projects</span>
                   </div>
                   <div className="d-flex align-items-center gap-2 text-secondary small">
                     <FaUsers size={14} />
-                    <span>{item.groups.length} nhóm đã access</span>
+                    <span>{item.groups?.length || 0} nhóm đã access</span>
                   </div>
                 </div>
 
@@ -65,6 +85,12 @@ const MentorClasses = () => {
           </Col>
         ))}
       </Row>
+
+      {classes.length === 0 && !error && (
+        <Card className="border-0 shadow-sm rounded-4 text-center p-5 text-muted">
+          <p className="mb-0">Chưa có lớp nào được phân công.</p>
+        </Card>
+      )}
     </div>
   );
 };

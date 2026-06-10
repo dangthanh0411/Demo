@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Row, Col, Card, Badge, ProgressBar } from 'react-bootstrap';
 import { FaExclamationTriangle, FaChartLine } from 'react-icons/fa';
-import { mentorProgressGroups } from '../../../data/mentorWorkflowData';
+import { useAuth } from '../../../auth/AuthContext';
+import { getMentorProgress } from '../../../api/mentorService';
 
 const riskConfig = {
   high: { label: 'High Risk', variant: 'danger' },
@@ -9,7 +11,22 @@ const riskConfig = {
 };
 
 const MentorProgressTracking = () => {
-  const highRisk = mentorProgressGroups.filter((g) => g.risk === 'high').length;
+  const auth = useAuth();
+  const [groups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!auth.user?.id) return;
+    getMentorProgress(auth.user.id)
+      .then(setGroups)
+      .finally(() => setLoading(false));
+  }, [auth.user?.id]);
+
+  const highRisk = groups.filter((g) => g.risk === 'high').length;
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải...</div>;
+  }
 
   return (
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
@@ -29,8 +46,8 @@ const MentorProgressTracking = () => {
       </div>
 
       <Row className="g-3">
-        {mentorProgressGroups.map((group) => {
-          const risk = riskConfig[group.risk];
+        {groups.map((group) => {
+          const risk = riskConfig[group.risk] || riskConfig.low;
           return (
             <Col key={group.id} lg={6}>
               <Card className="border-0 shadow-sm rounded-4 h-100">
@@ -71,6 +88,12 @@ const MentorProgressTracking = () => {
           );
         })}
       </Row>
+
+      {groups.length === 0 && (
+        <Card className="border-0 shadow-sm rounded-4 text-center p-5 text-muted">
+          <p className="mb-0">Chưa có nhóm nào được gán.</p>
+        </Card>
+      )}
     </div>
   );
 };

@@ -52,16 +52,73 @@ const SettingsPage = () => {
     }
   }, [auth.user]);
 
+  useEffect(() => {
+    if (!auth.user) return;
+    setFullName(auth.user.fullName || '');
+    setPhone(auth.user.phone || '');
+    setDepartment(auth.user.department || '');
+    setClassName(auth.user.className || '');
+    setSemester(auth.user.semester || '');
+    setCampus(auth.user.campus || '');
+    setAvatarUrl(auth.user.avatarUrl || '');
+    setAvatarPreview(auth.user.avatarUrl || '');
+  }, [auth.user]);
+
+  const compressAvatar = (img) => {
+    let maxSize = 256;
+    let quality = 0.82;
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const width = Math.round(img.width * scale);
+      const height = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const compressed = canvas.toDataURL('image/jpeg', quality);
+      if (compressed.length <= 180000) {
+        return compressed;
+      }
+      quality -= 0.12;
+      maxSize = Math.round(maxSize * 0.85);
+    }
+    return null;
+  };
+
   const handleAvatarChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result);
-        setAvatarUrl(reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    const maxFileSize = 5 * 1024 * 1024;
+    if (file.size > maxFileSize) {
+      setMessage('File ảnh tối đa 5MB. Hãy nén hoặc chọn ảnh nhỏ hơn.');
+      return;
     }
+
+    if (!file.type.startsWith('image/')) {
+      setMessage('Chỉ chấp nhận file ảnh (JPG, PNG, ...).');
+      return;
+    }
+
+    setMessage('');
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const img = new Image();
+      img.onload = () => {
+        const compressed = compressAvatar(img);
+        if (!compressed) {
+          setMessage('Không nén được ảnh. Hãy chọn ảnh nhỏ hoặc độ phân giải thấp hơn.');
+          return;
+        }
+        setAvatarPreview(compressed);
+        setAvatarUrl(compressed);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSaveProfile = async (event) => {
@@ -75,20 +132,22 @@ const SettingsPage = () => {
       return;
     }
 
+    const isStudent = auth.user?.role === 'Student';
+
     const result = await auth.updateProfileExtended({
       fullName: fullName.trim(),
       phone: phone.trim(),
       department: department.trim(),
-      className: className.trim(),
-      semester: semester.trim(),
-      campus: campus.trim(),
+      className: isStudent ? className.trim() : '',
+      semester: isStudent ? semester.trim() : '',
+      campus: isStudent ? campus.trim() : '',
       avatarUrl,
     });
 
     if (!result.success) {
       setMessage(result.message);
     } else {
-      setMessage('✓ Hồ sơ cá nhân đã được cập nhật thành công!');
+      setMessage('✓ Đã lưu! Tên hiển thị trên Dashboard: ' + fullName.trim());
     }
     setLoading(false);
   };
@@ -125,15 +184,19 @@ const SettingsPage = () => {
     loadPendingAccounts();
   };
 
-  // Student Settings UI
+  // Student & Mentor Settings UI
   if (auth.user?.role === 'Student' || auth.user?.role === 'Mentor') {
+    const isStudent = auth.user?.role === 'Student';
+
     return (
       <div className="px-1 py-2">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <div>
             <h3 className="fw-bold text-dark m-0" style={{ letterSpacing: '-0.5px' }}>Hồ sơ cá nhân</h3>
             <p className="text-muted small m-0 mt-1" style={{ fontSize: '0.82rem' }}>
-              Cập nhật thông tin cá nhân, liên kết mạng xã hội và ảnh đại diện của bạn
+              {isStudent
+                ? 'Cập nhật thông tin cá nhân, học tập, liên kết mạng xã hội và ảnh đại diện'
+                : 'Cập nhật thông tin cá nhân, liên kết mạng xã hội và ảnh đại diện'}
             </p>
           </div>
         </div>
@@ -176,7 +239,7 @@ const SettingsPage = () => {
                     onChange={handleAvatarChange}
                   />
                   <Form.Text className="text-muted">
-                    Chấp nhận các định dạng: JPG, PNG (Tối đa 5MB)
+                    Chấp nhận JPG, PNG — file gốc tối đa 5MB. Hệ thống tự nén trước khi lưu.
                   </Form.Text>
                 </Form.Group>
               </Col>
@@ -189,13 +252,16 @@ const SettingsPage = () => {
             <Row className="g-3">
               <Col md={6}>
                 <Form.Group controlId="settingsFullName" className="mb-3">
-                  <Form.Label>Họ và tên <span className="text-danger">*</span></Form.Label>
+                  <Form.Label>Tên hiển thị (Họ và tên) <span className="text-danger">*</span></Form.Label>
                   <Form.Control
                     type="text"
-                    placeholder="Nhập họ và tên"
+                    placeholder="Ví dụ: TS. Nguyễn Văn A"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                   />
+                  <Form.Text className="text-muted">
+                    Tên này hiện ở góc phải Dashboard và lời chào trang chủ.
+                  </Form.Text>
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -236,7 +302,7 @@ const SettingsPage = () => {
             </Row>
           </Card>
 
-          {/* Education Information */}
+          {isStudent && (
           <Card className="shadow-sm p-4 rounded-4 mb-4">
             <h5 className="fw-bold mb-3"><FaGraduationCap className="me-2" />Thông tin học tập</h5>
             <Row className="g-3">
@@ -277,6 +343,7 @@ const SettingsPage = () => {
               </Col>
             </Row>
           </Card>
+          )}
 
           {/* Social Media Links */}
           <Card className="shadow-sm p-4 rounded-4 mb-4">

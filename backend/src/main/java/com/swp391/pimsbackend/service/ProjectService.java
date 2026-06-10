@@ -37,7 +37,7 @@ public class ProjectService {
     }
 
     public List<Project> findByMentorId(Long mentorId) {
-        return projectRepository.findByMentorId(mentorId);
+        return projectRepository.findByMentor_Id(mentorId);
     }
 
     public Optional<Project> updateProject(Long id, Project updatedProject) {

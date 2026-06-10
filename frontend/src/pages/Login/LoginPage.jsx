@@ -45,11 +45,6 @@ const LoginPage = () => {
       return;
     }
 
-    if (result.profileRequired) {
-      navigate('/profile', { replace: true });
-      return;
-    }
-
     navigate('/dashboard', { replace: true });
   };
 

@@ -3,7 +3,6 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import LoginPage from '../pages/Login/LoginPage';
 import SettingsPage from '../pages/Settings/SettingsPage';
-import ProfilePage from '../pages/Profile/ProfilePage';
 import RegisterPage from '../pages/Register/RegisterPage';
 import { useAuth } from '../auth/AuthContext';
 import TeamManagement from '../pages/Dashboard/Student/TeamManagement';
@@ -69,19 +68,12 @@ const ProtectedRoute = ({ children }) => {
   if (!auth.isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-  if (auth.user?.role !== 'Admin' && !auth.user?.profileComplete) {
-    return <Navigate to="/profile" replace />;
-  }
   return children;
 };
 
 const AppRoutes = () => {
   const auth = useAuth();
-  const defaultRedirect = auth.isAuthenticated
-    ? auth.user?.role !== 'Admin' && !auth.user?.profileComplete
-      ? '/profile'
-      : '/dashboard'
-    : '/login';
+  const defaultRedirect = auth.isAuthenticated ? '/dashboard' : '/login';
 
   return (
     <Routes>
@@ -92,36 +84,12 @@ const AppRoutes = () => {
       <Route
         path="/login"
         element={
-          auth.isAuthenticated ? (
-            auth.user?.role !== 'Admin' && !auth.user?.profileComplete ? (
-              <Navigate to="/profile" replace />
-            ) : (
-              <Navigate to="/dashboard" replace />
-            )
-          ) : (
-            <LoginPage />
-          )
+          auth.isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
         }
       />
       
       {/* Route Register */}
       <Route path="/register" element={<RegisterPage />} />
-      
-      {/* Route Profile */}
-      <Route
-        path="/profile"
-        element={
-          auth.isAuthenticated ? (
-            auth.user?.role === 'Admin' || auth.user?.profileComplete ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <ProfilePage />
-            )
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
 
       {/* TẤT CẢ CÁC ROUTE BÊN TRONG ĐỀU ĐƯỢC BẢO VỆ VÀ THỪA HƯỞNG MAINLAYOUT */}
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface ProjectRepository extends JpaRepository<Project, Long> {
     List<Project> findByGroupId(String groupId);
     List<Project> findByStatus(String status);
-    List<Project> findByMentorId(Long mentorId);
+    List<Project> findByMentor_Id(Long mentorId);
     Optional<Project> findByName(String name);
     List<Project> findAll();
     Optional<Project> findById(Long id);

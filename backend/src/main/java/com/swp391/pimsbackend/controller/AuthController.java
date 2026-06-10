@@ -5,7 +5,6 @@ import com.swp391.pimsbackend.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,12 +35,6 @@ public class AuthController {
                 .map(user -> {
                     if (!user.isApproved() && !"Admin".equals(user.getRole())) {
                         return ResponseEntity.badRequest().body(Map.of("message", "Tài khoản chưa được duyệt."));
-                    }
-                    if (!"Admin".equals(user.getRole()) && !user.isProfileComplete()) {
-                        Map<String, Object> response = new HashMap<>();
-                        response.put("status", "profileRequired");
-                        response.put("user", user);
-                        return ResponseEntity.ok(response);
                     }
                     return ResponseEntity.ok(user);
                 })

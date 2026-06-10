@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Row, Col, Card, ProgressBar, Badge, Button, Table, Modal, Form } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../auth/AuthContext';
 import { 
   FaCheckCircle, FaArrowUp, FaPlus, FaBrain, FaRegCommentDots, 
   FaChevronRight, FaChevronLeft, FaUserPlus, FaTrashAlt 
@@ -9,6 +10,8 @@ import { BiCalendarExclamation } from 'react-icons/bi';
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
+  const auth = useAuth();
+  const displayName = auth.user?.fullName?.trim() || auth.user?.username?.split('@')[0] || 'bạn';
 
   // ================= STATE QUẢN LÝ THÀNH VIÊN NHÓM =================
   const [teamMembers, setTeamMembers] = useState([
@@ -120,7 +123,7 @@ const StudentDashboard = () => {
       
       {/* Header Chào hỏi */}
       <div className="mb-4">
-        <h3 className="fw-bold text-dark m-0" style={{ letterSpacing: '-0.5px' }}>Good Evening, Alex</h3>
+        <h3 className="fw-bold text-dark m-0" style={{ letterSpacing: '-0.5px' }}>Xin chào, {displayName}</h3>
         <p className="text-muted small m-0 mt-1">
           Capstone Project: <strong className="text-dark">AI-Driven Logistics Optimization</strong>
         </p>

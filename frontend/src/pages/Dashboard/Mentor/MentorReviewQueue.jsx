@@ -1,13 +1,35 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, Badge, Button, Table, Modal, Form, Row, Col } from 'react-bootstrap';
 import { FaClipboardList, FaEye } from 'react-icons/fa';
-import { feedbackRatings, mentorReviewQueue } from '../../../data/mentorWorkflowData';
+import { useAuth } from '../../../auth/AuthContext';
+import {
+  feedbackRatings,
+  getMentorReviewQueue,
+  gradeSubmission,
+} from '../../../api/mentorService';
 
 const MentorReviewQueue = () => {
-  const [queue, setQueue] = useState(mentorReviewQueue);
+  const auth = useAuth();
+  const [queue, setQueue] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [rating, setRating] = useState('Good');
+
+  const loadQueue = useCallback(async () => {
+    if (!auth.user?.id) return;
+    setLoading(true);
+    try {
+      const data = await getMentorReviewQueue(auth.user.id);
+      setQueue(data);
+    } finally {
+      setLoading(false);
+    }
+  }, [auth.user?.id]);
+
+  useEffect(() => {
+    loadQueue();
+  }, [loadQueue]);
 
   const pendingCount = queue.filter((item) => item.status === 'Pending').length;
 
@@ -17,19 +39,18 @@ const MentorReviewQueue = () => {
     setRating(item.rating || 'Good');
   };
 
-  const submitReview = () => {
+  const submitReview = async () => {
     if (!selected || !feedback.trim()) return;
-    setQueue((prev) =>
-      prev.map((item) =>
-        item.id === selected.id
-          ? { ...item, status: 'Graded', feedback: feedback.trim(), rating }
-          : item
-      )
-    );
+    await gradeSubmission(auth.user.id, selected.id, feedback.trim(), rating);
     setSelected(null);
     setFeedback('');
     setRating('Good');
+    loadQueue();
   };
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải...</div>;
+  }
 
   return (
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>

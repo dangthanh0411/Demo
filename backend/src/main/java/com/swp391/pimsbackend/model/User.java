@@ -38,6 +38,8 @@ public class User {
 
     private String campus;
 
+    @Lob
+    @Column(columnDefinition = "CLOB")
     private String avatarUrl;
 
     @Column(nullable = false, updatable = false)

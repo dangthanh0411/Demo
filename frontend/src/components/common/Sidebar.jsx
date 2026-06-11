@@ -52,6 +52,7 @@ const Sidebar = () => {
   const adminMenuItems = [
     { path: '/dashboard', name: 'Dashboard', icon: FaThLarge },
     { path: '/semesters', name: 'Semesters', icon: FaCalendarAlt },
+    { path: '/classes', name: 'Classes', icon: FaGraduationCap },
     { path: '/users', name: 'Users', icon: FaUserGraduate },
     { path: '/groups', name: 'Student Groups', icon: FaUsers },
     { path: '/projects', name: 'Projects', icon: FaFolderOpen },
@@ -91,7 +92,7 @@ const Sidebar = () => {
           <button 
             className="btn btn-light w-100 py-2 rounded-3 fw-bold d-flex align-items-center justify-content-center gap-2 border-0 shadow-sm transition-all"
             style={{ color: '#103d2b', fontSize: '0.82rem' }}
-            onClick={() => navigate('/committee/grading-schedule')}
+            onClick={() => navigate('/final-evaluations')}
           >
             <FaPlay size={10} style={{ transform: 'translateY(-0.5px)' }} />
             <span>Start Review</span>

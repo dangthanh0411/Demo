@@ -1,8 +1,33 @@
-import { Card, Badge, Table, Accordion } from 'react-bootstrap';
+import { useCallback, useEffect, useState } from 'react';
+import { Card, Badge, Table, Accordion, Alert } from 'react-bootstrap';
 import { FaCalendarAlt, FaDoorOpen, FaClock, FaUsers } from 'react-icons/fa';
-import { gradingSchedules } from '../../../data/committeeData';
+import { getCommitteeSchedules } from '../../../api/adminService';
 
 const CommitteeGradingSchedule = () => {
+  const [schedules, setSchedules] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setSchedules(await getCommitteeSchedules());
+    } catch {
+      setError('Không thể tải lịch chấm điểm.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (loading) {
+    return <div className="p-4 text-muted">Đang tải lịch chấm...</div>;
+  }
+
   return (
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
       <div className="mb-4">
@@ -12,8 +37,14 @@ const CommitteeGradingSchedule = () => {
         </p>
       </div>
 
+      {error && <Alert variant="danger">{error}</Alert>}
+
+      {schedules.length === 0 && !error && (
+        <Alert variant="info">Chưa có lịch chấm nào được Admin phân công.</Alert>
+      )}
+
       <Accordion defaultActiveKey="0" className="d-flex flex-column gap-3">
-        {gradingSchedules.map((slot, index) => (
+        {schedules.map((slot, index) => (
           <Accordion.Item eventKey={String(index)} key={slot.id} className="border-0 shadow-sm rounded-4 overflow-hidden">
             <Accordion.Header className="bg-white">
               <div className="d-flex flex-wrap align-items-center gap-3 w-100 pe-3">

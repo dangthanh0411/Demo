@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface MentorClassRepository extends JpaRepository<MentorClass, Long> {
     List<MentorClass> findByMentor(User mentor);
+    List<MentorClass> findAllByOrderByNameAsc();
     Optional<MentorClass> findBySlug(String slug);
     Optional<MentorClass> findBySlugAndMentor(String slug, User mentor);
+    boolean existsBySlug(String slug);
 }

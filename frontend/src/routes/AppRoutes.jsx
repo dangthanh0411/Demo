@@ -21,10 +21,14 @@ import MentorClasses from '../pages/Dashboard/Mentor/MentorClasses';
 import MentorClassDetail from '../pages/Dashboard/Mentor/MentorClassDetail';
 import CommitteeFeedback from '../pages/Dashboard/Commitee/CommitteeFeedback';
 import CommitteeGradingSchedule from '../pages/Dashboard/Commitee/CommitteeGradingSchedule';
+import CommitteeEvaluations from '../pages/Dashboard/Commitee/CommitteeEvaluations';
 import MentorIncomingRequests from '../pages/Dashboard/Mentor/MentorIncomingRequests';
 import MentorReviewQueue from '../pages/Dashboard/Mentor/MentorReviewQueue';
 import MentorProgressTracking from '../pages/Dashboard/Mentor/MentorProgressTracking';
 import MentorReports from '../pages/Dashboard/Mentor/MentorReports';
+import AdminSemesters from '../pages/Dashboard/Admin/AdminSemesters';
+import AdminDefenseSchedule from '../pages/Dashboard/Admin/AdminDefenseSchedule';
+import AdminClasses from '../pages/Dashboard/Admin/AdminClasses';
 
 // IMPORT TRANG MY COURSE CỦA STUDENT
 import MyCourse from '../pages/Dashboard/Student/MyCourse';
@@ -128,14 +132,16 @@ const AppRoutes = () => {
         {/* COMMITTEE */}
         <Route path="/committee/feedback" element={<RoleRoute role="Committee"><CommitteeFeedback /></RoleRoute>} />
         <Route path="/committee/grading-schedule" element={<RoleRoute role="Committee"><CommitteeGradingSchedule /></RoleRoute>} />
+        <Route path="/final-evaluations" element={<RoleRoute role="Committee"><CommitteeEvaluations /></RoleRoute>} />
 
         {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
-        <Route path="/semesters" element={<PlaceholderPage name="Semesters" />} />
+        <Route path="/classes" element={<RoleRoute role="Admin"><AdminClasses /></RoleRoute>} />
+        <Route path="/semesters" element={<RoleRoute role="Admin"><AdminSemesters /></RoleRoute>} />
         <Route path="/users" element={<PlaceholderPage name="Users" />} />
         <Route path="/groups" element={<PlaceholderPage name="Student Groups" />} />
         <Route path="/projects" element={<PlaceholderPage name="Projects" />} />
         <Route path="/tasks" element={<PlaceholderPage name="Tasks" />} />
-        <Route path="/defense" element={<PlaceholderPage name="Defense Schedule" />} />
+        <Route path="/defense" element={<RoleRoute role="Admin"><AdminDefenseSchedule /></RoleRoute>} />
         <Route path="/evaluations" element={<PlaceholderPage name="Evaluations" />} />
         <Route path="/reports" element={<ReportsResolver />} />
         <Route path="/settings" element={<SettingsPage />} />

@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface StudentGroupRepository extends JpaRepository<StudentGroup, Long> {
     List<StudentGroup> findByMentor(User mentor);
     List<StudentGroup> findByMentorClass(MentorClass mentorClass);
+    long countByMentorClass(MentorClass mentorClass);
     Optional<StudentGroup> findByGroupCode(String groupCode);
     long countByMentorAndMentorClassIsNotNull(User mentor);
 }

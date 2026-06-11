@@ -17,19 +17,25 @@ public class DataInitializer implements CommandLineRunner {
     private final MentorRequestRepository mentorRequestRepository;
     private final SubmissionRepository submissionRepository;
     private final ProjectRepository projectRepository;
+    private final SemesterRepository semesterRepository;
+    private final DefenseScheduleRepository defenseScheduleRepository;
 
     public DataInitializer(UserRepository userRepository,
                            MentorClassRepository mentorClassRepository,
                            StudentGroupRepository studentGroupRepository,
                            MentorRequestRepository mentorRequestRepository,
                            SubmissionRepository submissionRepository,
-                           ProjectRepository projectRepository) {
+                           ProjectRepository projectRepository,
+                           SemesterRepository semesterRepository,
+                           DefenseScheduleRepository defenseScheduleRepository) {
         this.userRepository = userRepository;
         this.mentorClassRepository = mentorClassRepository;
         this.studentGroupRepository = studentGroupRepository;
         this.mentorRequestRepository = mentorRequestRepository;
         this.submissionRepository = submissionRepository;
         this.projectRepository = projectRepository;
+        this.semesterRepository = semesterRepository;
+        this.defenseScheduleRepository = defenseScheduleRepository;
     }
 
     @Override
@@ -44,13 +50,17 @@ public class DataInitializer implements CommandLineRunner {
                 "Dr. Mentor One", "0901234567", "Software Engineering");
         User mentor2 = seedUser("mentor2@fpt.edu.vn", "mentor123", "Mentor", true, true,
                 "Dr. Mentor Two", "0901234568", "Software Engineering");
-        seedUser("committee@fpt.edu.vn", "committee123", "Committee", true, true,
+        User committee = seedUser("committee@fpt.edu.vn", "committee123", "Committee", true, true,
                 "Committee Member", "0909876543", "Academic Affairs");
-        seedUser("committee2@fpt.edu.vn", "committee123", "Committee", true, true,
+        User committee2 = seedUser("committee2@fpt.edu.vn", "committee123", "Committee", true, true,
                 "Committee Member 2", "0909876544", "Academic Affairs");
 
         if (mentorClassRepository.count() == 0) {
             seedMentorData(mentor, mentor2, student, student2);
+        }
+
+        if (semesterRepository.count() == 0) {
+            seedSemesterAndDefense(committee, committee2);
         }
     }
 
@@ -188,5 +198,53 @@ public class DataInitializer implements CommandLineRunner {
         s.setFeedback(feedback);
         s.setRating(rating);
         submissionRepository.save(s);
+    }
+
+    private void seedSemesterAndDefense(User committee, User committee2) {
+        Semester fall24 = new Semester();
+        fall24.setCode("FA24_CAP391");
+        fall24.setName("Capstone Fall 2024");
+        fall24.setDescription("Kỳ Capstone Project Fall 2024 — FPT University");
+        fall24.setStartDate(LocalDate.of(2024, 9, 1));
+        fall24.setEndDate(LocalDate.of(2024, 12, 31));
+        fall24.setStatus("Active");
+        fall24 = semesterRepository.save(fall24);
+
+        Semester sp25 = new Semester();
+        sp25.setCode("SP25_SW391");
+        sp25.setName("Software Project Spring 2025");
+        sp25.setDescription("Kỳ Software Project Spring 2025");
+        sp25.setStartDate(LocalDate.of(2025, 1, 15));
+        sp25.setEndDate(LocalDate.of(2025, 5, 30));
+        sp25.setStatus("Planning");
+        semesterRepository.save(sp25);
+
+        if (defenseScheduleRepository.count() > 0) {
+            return;
+        }
+
+        LocalDateTime slot1 = LocalDate.of(2026, 6, 15).atTime(8, 0);
+        saveDefense(fall24, "SE1701", committee, slot1, "Ca 1: 08:00 — 10:30", "P.301 — Tòa Alpha");
+        saveDefense(fall24, "AI1604", committee, slot1, "Ca 1: 08:00 — 10:30", "P.301 — Tòa Alpha");
+        saveDefense(fall24, "SE1703", committee, slot1, "Ca 1: 08:00 — 10:30", "P.301 — Tòa Alpha");
+
+        LocalDateTime slot2 = LocalDate.of(2026, 6, 15).atTime(13, 30);
+        saveDefense(fall24, "SE1802", committee2, slot2, "Ca 2: 13:30 — 16:00", "P.302 — Tòa Alpha");
+    }
+
+    private void saveDefense(Semester semester, String groupCode, User committee,
+                             LocalDateTime defenseDate, String timeSlot, String location) {
+        studentGroupRepository.findByGroupCode(groupCode).ifPresent(group -> {
+            DefenseSchedule schedule = new DefenseSchedule();
+            schedule.setSemester(semester);
+            schedule.setStudentGroup(group);
+            schedule.setCommittee(committee);
+            schedule.setDefenseDate(defenseDate);
+            schedule.setTimeSlot(timeSlot);
+            schedule.setLocation(location);
+            schedule.setStatus("Scheduled");
+            schedule.setNotes("Lịch bảo vệ Capstone");
+            defenseScheduleRepository.save(schedule);
+        });
     }
 }

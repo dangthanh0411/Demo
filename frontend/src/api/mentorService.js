@@ -48,6 +48,21 @@ export const getMentorProgress = async (mentorId) => {
   return response.data;
 };
 
+export const getMentorClassTopics = async (mentorId, classSlug) => {
+  const response = await api.get(`/mentor/classes/${mentorId}/${classSlug}/topics`);
+  return response.data;
+};
+
+export const createMentorClassTopic = async (mentorId, classSlug, payload) => {
+  const response = await api.post(`/mentor/classes/${mentorId}/${classSlug}/topics`, payload);
+  return response.data;
+};
+
+export const deleteMentorClassTopic = async (mentorId, topicId) => {
+  const response = await api.delete(`/mentor/classes/${mentorId}/topics/${topicId}`);
+  return response.data;
+};
+
 export const getAvailableMentors = async () => {
   const response = await api.get('/mentor-requests/mentors');
   return response.data;

@@ -12,5 +12,6 @@ public interface MentorClassRepository extends JpaRepository<MentorClass, Long> 
     List<MentorClass> findAllByOrderByNameAsc();
     Optional<MentorClass> findBySlug(String slug);
     Optional<MentorClass> findBySlugAndMentor(String slug, User mentor);
+    Optional<MentorClass> findByCodeIgnoreCase(String code);
     boolean existsBySlug(String slug);
 }

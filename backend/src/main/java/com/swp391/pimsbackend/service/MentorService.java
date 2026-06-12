@@ -23,19 +23,22 @@ public class MentorService {
     private final MentorRequestRepository mentorRequestRepository;
     private final SubmissionRepository submissionRepository;
     private final ProjectRepository projectRepository;
+    private final ClassEnrollmentRepository classEnrollmentRepository;
 
     public MentorService(UserRepository userRepository,
                          MentorClassRepository mentorClassRepository,
                          StudentGroupRepository studentGroupRepository,
                          MentorRequestRepository mentorRequestRepository,
                          SubmissionRepository submissionRepository,
-                         ProjectRepository projectRepository) {
+                         ProjectRepository projectRepository,
+                         ClassEnrollmentRepository classEnrollmentRepository) {
         this.userRepository = userRepository;
         this.mentorClassRepository = mentorClassRepository;
         this.studentGroupRepository = studentGroupRepository;
         this.mentorRequestRepository = mentorRequestRepository;
         this.submissionRepository = submissionRepository;
         this.projectRepository = projectRepository;
+        this.classEnrollmentRepository = classEnrollmentRepository;
     }
 
     public Optional<User> findUser(Long id) {
@@ -157,9 +160,13 @@ public class MentorService {
         request.setStatus("Accepted");
         mentorRequestRepository.save(request);
 
-        MentorClass mentorClass = mentorClassRepository.findByMentor(mentor).stream()
+        MentorClass mentorClass = classEnrollmentRepository.findByStudentOrderByEnrolledAtDesc(request.getStudent()).stream()
+                .map(ClassEnrollment::getMentorClass)
+                .filter(cls -> cls.getMentor().getId().equals(mentor.getId()))
                 .findFirst()
-                .orElseGet(() -> createDefaultClass(mentor));
+                .orElseGet(() -> mentorClassRepository.findByMentor(mentor).stream()
+                        .findFirst()
+                        .orElseGet(() -> createDefaultClass(mentor)));
 
         StudentGroup group = studentGroupRepository.findByGroupCode(request.getGroupCode())
                 .orElseGet(StudentGroup::new);
@@ -216,7 +223,11 @@ public class MentorService {
 
     private Map<String, Object> toClassSummary(MentorClass cls, User mentor) {
         List<StudentGroup> groups = studentGroupRepository.findByMentorClass(cls);
-        List<Project> projects = projectRepository.findByMentor_Id(mentor.getId());
+        List<ClassEnrollment> enrollments = classEnrollmentRepository.findByMentorClassOrderByEnrolledAtAsc(cls);
+        Set<String> groupCodes = groups.stream().map(StudentGroup::getGroupCode).collect(Collectors.toSet());
+        List<Project> projects = projectRepository.findByMentor_Id(mentor.getId()).stream()
+                .filter(p -> groupCodes.contains(p.getGroupId()))
+                .collect(Collectors.toList());
 
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", cls.getSlug());
@@ -224,10 +235,22 @@ public class MentorService {
         map.put("code", cls.getCode());
         map.put("semester", cls.getSemester());
         map.put("campus", cls.getCampus());
-        map.put("studentCount", groups.stream().mapToInt(g -> g.getMemberNames().split(",").length).sum());
+        map.put("studentCount", enrollments.size());
         map.put("groupCount", groups.size());
+        map.put("enrolledStudents", enrollments.stream().map(this::toEnrolledStudentDto).collect(Collectors.toList()));
         map.put("projects", projects.stream().map(this::toProjectDto).collect(Collectors.toList()));
         map.put("groups", groups.stream().map(this::toGroupDto).collect(Collectors.toList()));
+        return map;
+    }
+
+    private Map<String, Object> toEnrolledStudentDto(ClassEnrollment enrollment) {
+        User student = enrollment.getStudent();
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", student.getId());
+        map.put("name", student.getFullName() != null ? student.getFullName() : student.getUsername());
+        map.put("email", student.getUsername());
+        map.put("department", student.getDepartment() != null ? student.getDepartment() : "—");
+        map.put("enrolledAt", formatDate(enrollment.getEnrolledAt()));
         return map;
     }
 

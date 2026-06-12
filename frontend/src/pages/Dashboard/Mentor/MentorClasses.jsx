@@ -59,7 +59,7 @@ const MentorClasses = () => {
                 </div>
 
                 <p className="text-muted small mb-3">
-                  Campus: {item.campus} · {item.studentCount} sinh viên · {item.groupCount} nhóm
+                  Campus: {item.campus} · {item.studentCount} sinh viên đã join · {item.groupCount} nhóm dự án
                 </p>
 
                 <div className="d-flex gap-4 mb-4">
@@ -69,7 +69,7 @@ const MentorClasses = () => {
                   </div>
                   <div className="d-flex align-items-center gap-2 text-secondary small">
                     <FaUsers size={14} />
-                    <span>{item.groups?.length || 0} nhóm đã access</span>
+                    <span>{item.enrolledStudents?.length || item.studentCount || 0} SV trong lớp</span>
                   </div>
                 </div>
 

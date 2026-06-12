@@ -72,13 +72,9 @@ const Sidebar = () => {
     <div className="d-flex flex-column text-white p-3" style={{ width: '260px', backgroundColor: '#103d2b', minHeight: '100vh' }}>
       
       {/* Logo Header */}
-      <div className="text-center my-4 px-2">
-        <div className="bg-white rounded-3 px-3 py-2 d-inline-block mb-2 shadow-sm">
-          <img
-            src="/images/fpt-logo.png"
-            alt="FPT"
-            style={{ height: '44px', width: 'auto', objectFit: 'contain', display: 'block' }}
-          />
+      <div className="text-center my-4">
+        <div className="bg-white bg-opacity-10 p-2.5 rounded-3 d-inline-block mb-2">
+          <FaUserGraduate size={24} className="text-white" />
         </div>
         <h5 className="fw-bold m-0" style={{ letterSpacing: '-0.3px' }}>SmartTeam PIMS</h5>
         <small className="text-white-50 text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '1px' }}>

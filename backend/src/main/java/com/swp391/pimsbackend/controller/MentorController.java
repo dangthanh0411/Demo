@@ -3,6 +3,7 @@ package com.swp391.pimsbackend.controller;
 import com.swp391.pimsbackend.model.MentorRequest;
 import com.swp391.pimsbackend.model.Submission;
 import com.swp391.pimsbackend.service.MentorService;
+import com.swp391.pimsbackend.service.TopicGroupService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,9 +16,11 @@ import java.util.Map;
 public class MentorController {
 
     private final MentorService mentorService;
+    private final TopicGroupService topicGroupService;
 
-    public MentorController(MentorService mentorService) {
+    public MentorController(MentorService mentorService, TopicGroupService topicGroupService) {
         this.mentorService = mentorService;
+        this.topicGroupService = topicGroupService;
     }
 
     @GetMapping("/dashboard/{mentorId}")
@@ -107,6 +110,36 @@ public class MentorController {
     public ResponseEntity<?> getProgress(@PathVariable Long mentorId) {
         try {
             return ResponseEntity.ok(mentorService.getProgressGroups(mentorId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/classes/{mentorId}/{slug}/topics")
+    public ResponseEntity<?> getClassTopics(@PathVariable Long mentorId, @PathVariable String slug) {
+        try {
+            return ResponseEntity.ok(topicGroupService.getMentorTopics(mentorId, slug));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/classes/{mentorId}/{slug}/topics")
+    public ResponseEntity<?> createClassTopic(@PathVariable Long mentorId,
+                                              @PathVariable String slug,
+                                              @RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(topicGroupService.createTopic(mentorId, slug, body));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/classes/{mentorId}/topics/{topicId}")
+    public ResponseEntity<?> deleteClassTopic(@PathVariable Long mentorId, @PathVariable Long topicId) {
+        try {
+            topicGroupService.deleteTopic(mentorId, topicId);
+            return ResponseEntity.ok(Map.of("message", "Đã xóa đề tài nhóm."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }

@@ -1,10 +1,11 @@
+// src/components/common/Sidebar.jsx
 import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
   FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog,
   FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
   FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine,
-  FaPlay // Import thêm icon Play cho nút Start Review của hội đồng
+  FaPlay 
 } from 'react-icons/fa';
 
 // Import useAuth để nhận biết role tài khoản đang đăng nhập
@@ -66,10 +67,22 @@ const Sidebar = () => {
   let menuItems = adminMenuItems; // Mặc định ban đầu là Admin
   if (userRole === 'Student') menuItems = studentMenuItems;
   if (userRole === 'Mentor') menuItems = mentorMenuItems;
-  if (userRole === 'Committee') menuItems = committeeMenuItems; // Rẽ nhánh cho hội đồng chấm bài
+  if (userRole === 'Committee') menuItems = committeeMenuItems; 
 
   return (
-    <div className="d-flex flex-column text-white p-3" style={{ width: '260px', backgroundColor: '#103d2b', minHeight: '100vh' }}>
+    <div 
+      className="d-flex flex-column text-white p-3" 
+      style={{ 
+        width: '260px', 
+        minWidth: '260px',      // Thêm: Khóa cứng chiều rộng tối thiểu
+        maxWidth: '260px',      // Thêm: Khóa cứng chiều rộng tối đa
+        flexShrink: 0,          // Thêm: Chống bị co rúm khi trang bên phải tràn nội dung
+        backgroundColor: '#103d2b', 
+        height: '100vh',        // Khóa chiều cao cố định theo viewport màn hình
+        position: 'sticky',     // Ghim chặt thanh menu trái
+        top: 0                  
+      }}
+    >
       
       {/* Logo Header */}
       <div className="text-center my-4">
@@ -82,7 +95,7 @@ const Sidebar = () => {
         </small>
       </div>
 
-      {/* NÚT START REVIEW ĐẶC THÙ: Chỉ hiển thị khi đăng nhập với quyền Committee (Hình image_d961a1.png) */}
+      {/* NÚT START REVIEW ĐẶC THÙ CHO COMMITTEE */}
       {userRole === 'Committee' && (
         <div className="mb-3 px-1">
           <button 
@@ -97,11 +110,12 @@ const Sidebar = () => {
       )}
 
       {/* Danh sách các Menu điều hướng động */}
-      <div className="nav flex-column flex-grow-1 gap-1">
+      <div className="nav flex-column flex-grow-1 gap-1" style={{ overflowY: 'auto' }}>
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
+            end={item.path === '/dashboard'} // Tránh kích hoạt nhầm trạng thái active cho trang chủ
             className={({ isActive }) => 
               `d-flex align-items-center justify-content-between px-3 py-2.5 rounded-3 text-decoration-none fw-medium transition-all ${
                 isActive 
@@ -117,7 +131,7 @@ const Sidebar = () => {
               <span>{item.name}</span>
             </div>
 
-            {/* Nếu menu có cấu hình badge thông báo (như Review Queue của Mentor) */}
+            {/* Nếu menu có cấu hình badge thông báo */}
             {item.badge && (
               <span className="badge rounded-circle bg-danger d-flex align-items-center justify-content-center fw-bold" 
                     style={{ width: '16px', height: '16px', fontSize: '10px', padding: 0 }}>

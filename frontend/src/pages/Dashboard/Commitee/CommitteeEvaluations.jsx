@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, Table, Badge, Button, Modal, Form, Alert, Row, Col } from 'react-bootstrap';
 import { FaCheckSquare, FaEdit, FaPaperPlane } from 'react-icons/fa';
-import { useAuth } from '../../../auth/AuthContext';
 import {
   getCommitteeEvaluations,
+  getCommitteeEvaluationStats,
   recommendations,
   recommendationStyle,
   submitCommitteeEvaluation,
 } from '../../../api/committeeService';
+import { useCommitteeSession } from './useCommitteeSession';
 
 const emptyForm = {
   technicalScore: '',
@@ -18,10 +19,9 @@ const emptyForm = {
 };
 
 const CommitteeEvaluations = () => {
-  const auth = useAuth();
-  const committeeId = auth.user?.id;
-
+  const { committeeId, isReady, getApiError } = useCommitteeSession();
   const [items, setItems] = useState([]);
+  const [stats, setStats] = useState({ total: 0, completed: 0, pending: 0 });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -30,25 +30,33 @@ const CommitteeEvaluations = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
-    if (!committeeId) return;
+    if (!isReady) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setMessage('');
     try {
-      setItems(await getCommitteeEvaluations(committeeId));
-    } catch {
-      setMessage('Không thể tải danh sách chấm điểm.');
+      const [evalItems, evalStats] = await Promise.all([
+        getCommitteeEvaluations(committeeId),
+        getCommitteeEvaluationStats(committeeId),
+      ]);
+      setItems(evalItems);
+      setStats({
+        total: evalStats.totalAssigned ?? 0,
+        completed: evalStats.completed ?? 0,
+        pending: evalStats.pending ?? 0,
+      });
+    } catch (err) {
+      setMessage(getApiError(err, 'Không thể tải danh sách chấm điểm.'));
     } finally {
       setLoading(false);
     }
-  }, [committeeId]);
+  }, [committeeId, getApiError, isReady]);
 
   useEffect(() => {
     load();
   }, [load]);
-
-  const stats = useMemo(() => {
-    const completed = items.filter((item) => item.evaluation).length;
-    return { total: items.length, completed, pending: items.length - completed };
-  }, [items]);
 
   const overallPreview = useMemo(() => {
     const t = parseFloat(form.technicalScore);
@@ -88,7 +96,7 @@ const CommitteeEvaluations = () => {
       setShowModal(false);
       load();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Không thể gửi điểm chấm.');
+      setMessage(getApiError(err, 'Không thể gửi điểm chấm.'));
     } finally {
       setSubmitting(false);
     }
@@ -105,9 +113,7 @@ const CommitteeEvaluations = () => {
           <h3 className="fw-bold text-dark m-0 d-flex align-items-center gap-2">
             <FaCheckSquare className="text-success" /> Chấm điểm bảo vệ
           </h3>
-          <p className="text-muted small m-0 mt-1">
-            Hội đồng tự nhập và gửi điểm trực tiếp — không cần Admin duyệt.
-          </p>
+          <p className="text-muted small m-0 mt-1">Hội đồng tự nhập và gửi điểm trực tiếp — không cần Admin duyệt.</p>
         </div>
         <div className="d-flex gap-2">
           <Badge bg="secondary" className="rounded-3 px-3 py-2">Tổng: {stats.total}</Badge>
@@ -149,29 +155,16 @@ const CommitteeEvaluations = () => {
                       <div>{item.defenseDate}</div>
                       <div className="text-muted">{item.timeSlot} · {item.location}</div>
                     </td>
+                    <td>{ev ? <span className="fw-bold text-success">{ev.overallScore}</span> : <span className="text-muted">—</span>}</td>
                     <td>
                       {ev ? (
-                        <span className="fw-bold text-success">{ev.overallScore}</span>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                    <td>
-                      {ev ? (
-                        <Badge bg={recommendationStyle[ev.recommendation] || 'secondary'} className="rounded-2">
-                          {ev.recommendation}
-                        </Badge>
+                        <Badge bg={recommendationStyle[ev.recommendation] || 'secondary'} className="rounded-2">{ev.recommendation}</Badge>
                       ) : (
                         <Badge bg="warning" text="dark" className="rounded-2">Chưa chấm</Badge>
                       )}
                     </td>
                     <td className="pe-4 text-end">
-                      <Button
-                        size="sm"
-                        className="border-0 rounded-3 d-inline-flex align-items-center gap-1"
-                        style={{ backgroundColor: '#103d2b' }}
-                        onClick={() => openGrade(item)}
-                      >
+                      <Button size="sm" className="border-0 rounded-3 d-inline-flex align-items-center gap-1" style={{ backgroundColor: '#103d2b' }} onClick={() => openGrade(item)}>
                         {ev ? <FaEdit size={11} /> : <FaPaperPlane size={11} />}
                         {ev ? 'Sửa điểm' : 'Chấm điểm'}
                       </Button>
@@ -181,9 +174,7 @@ const CommitteeEvaluations = () => {
               })}
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="text-center text-muted py-4">
-                    Chưa có nhóm nào được phân công cho bạn.
-                  </td>
+                  <td colSpan={6} className="text-center text-muted py-4">Chưa có nhóm nào được phân công cho bạn.</td>
                 </tr>
               )}
             </tbody>
@@ -193,56 +184,28 @@ const CommitteeEvaluations = () => {
 
       <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg">
         <Modal.Header closeButton>
-          <Modal.Title className="fw-bold">
-            {activeItem?.evaluation ? 'Cập nhật điểm' : 'Nộp điểm chấm'} — {activeItem?.groupCode}
-          </Modal.Title>
+          <Modal.Title className="fw-bold">{activeItem?.evaluation ? 'Cập nhật điểm' : 'Nộp điểm chấm'} — {activeItem?.groupCode}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSubmit}>
           <Modal.Body>
-            <p className="text-muted small mb-3">
-              {activeItem?.groupName} · {activeItem?.project}
-            </p>
+            <p className="text-muted small mb-3">{activeItem?.groupName} · {activeItem?.project}</p>
             <Row className="g-3">
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Kỹ thuật (0–10) *</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    value={form.technicalScore}
-                    onChange={(e) => setForm({ ...form, technicalScore: e.target.value })}
-                    required
-                  />
+                  <Form.Control type="number" min="0" max="10" step="0.1" value={form.technicalScore} onChange={(e) => setForm({ ...form, technicalScore: e.target.value })} required />
                 </Form.Group>
               </Col>
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Trình bày (0–10) *</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    value={form.presentationScore}
-                    onChange={(e) => setForm({ ...form, presentationScore: e.target.value })}
-                    required
-                  />
+                  <Form.Control type="number" min="0" max="10" step="0.1" value={form.presentationScore} onChange={(e) => setForm({ ...form, presentationScore: e.target.value })} required />
                 </Form.Group>
               </Col>
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Sáng tạo (0–10) *</Form.Label>
-                  <Form.Control
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    value={form.innovationScore}
-                    onChange={(e) => setForm({ ...form, innovationScore: e.target.value })}
-                    required
-                  />
+                  <Form.Control type="number" min="0" max="10" step="0.1" value={form.innovationScore} onChange={(e) => setForm({ ...form, innovationScore: e.target.value })} required />
                 </Form.Group>
               </Col>
               <Col md={4}>
@@ -254,38 +217,22 @@ const CommitteeEvaluations = () => {
               <Col md={8}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Kết luận *</Form.Label>
-                  <Form.Select
-                    value={form.recommendation}
-                    onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
-                  >
-                    {recommendations.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
+                  <Form.Select value={form.recommendation} onChange={(e) => setForm({ ...form, recommendation: e.target.value })}>
+                    {recommendations.map((r) => (<option key={r} value={r}>{r}</option>))}
                   </Form.Select>
                 </Form.Group>
               </Col>
               <Col md={12}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Nhận xét</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={4}
-                    value={form.feedback}
-                    onChange={(e) => setForm({ ...form, feedback: e.target.value })}
-                    placeholder="Nhận xét chi tiết về dự án..."
-                  />
+                  <Form.Control as="textarea" rows={4} value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Nhận xét chi tiết về dự án..." />
                 </Form.Group>
               </Col>
             </Row>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="light" onClick={() => setShowModal(false)}>Huỷ</Button>
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="border-0 d-flex align-items-center gap-2"
-              style={{ backgroundColor: '#103d2b' }}
-            >
+            <Button type="submit" disabled={submitting} className="border-0 d-flex align-items-center gap-2" style={{ backgroundColor: '#103d2b' }}>
               <FaPaperPlane size={12} />
               {submitting ? 'Đang gửi...' : 'Gửi điểm'}
             </Button>

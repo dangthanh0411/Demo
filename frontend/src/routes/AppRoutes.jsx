@@ -22,6 +22,9 @@ import MentorClassDetail from '../pages/Dashboard/Mentor/MentorClassDetail';
 import CommitteeFeedback from '../pages/Dashboard/Commitee/CommitteeFeedback';
 import CommitteeGradingSchedule from '../pages/Dashboard/Commitee/CommitteeGradingSchedule';
 import CommitteeEvaluations from '../pages/Dashboard/Commitee/CommitteeEvaluations';
+import CommitteeProjectArchives from '../pages/Dashboard/Commitee/CommitteeProjectArchives';
+import CommitteePublishedResults from '../pages/Dashboard/Commitee/CommitteePublishedResults';
+import CommitteeReports from '../pages/Dashboard/Commitee/CommitteeReports';
 import MentorIncomingRequests from '../pages/Dashboard/Mentor/MentorIncomingRequests';
 import MentorReviewQueue from '../pages/Dashboard/Mentor/MentorReviewQueue';
 import MentorProgressTracking from '../pages/Dashboard/Mentor/MentorProgressTracking';
@@ -81,6 +84,9 @@ const ReportsResolver = () => {
   if (auth.user?.role === 'Mentor') {
     return <MentorReports />;
   }
+  if (auth.user?.role === 'Committee') {
+    return <CommitteeReports />;
+  }
   return <PlaceholderPage name="Reports" />;
 };
 
@@ -133,6 +139,8 @@ const AppRoutes = () => {
         <Route path="/committee/feedback" element={<RoleRoute role="Committee"><CommitteeFeedback /></RoleRoute>} />
         <Route path="/committee/grading-schedule" element={<RoleRoute role="Committee"><CommitteeGradingSchedule /></RoleRoute>} />
         <Route path="/final-evaluations" element={<RoleRoute role="Committee"><CommitteeEvaluations /></RoleRoute>} />
+        <Route path="/project-archives" element={<RoleRoute role="Committee"><CommitteeProjectArchives /></RoleRoute>} />
+        <Route path="/published-results" element={<RoleRoute role="Committee"><CommitteePublishedResults /></RoleRoute>} />
 
         {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
         <Route path="/classes" element={<RoleRoute role="Admin"><AdminClasses /></RoleRoute>} />

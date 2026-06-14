@@ -253,3 +253,54 @@ export const getApprovedUsers = async () => {
     return [];
   }
 };
+
+// Notifications API
+export const getAllNotifications = async (userId) => {
+  try {
+    const response = await api.get(`/notifications?userId=${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching notifications:', error);
+    return [];
+  }
+};
+
+export const getUnreadNotifications = async (userId) => {
+  try {
+    const response = await api.get(`/notifications/unread?userId=${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching unread notifications:', error);
+    return [];
+  }
+};
+
+export const markNotificationAsRead = async (id) => {
+  try {
+    const response = await api.put(`/notifications/${id}/read`);
+    return response.data;
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    return null;
+  }
+};
+
+export const markAllNotificationsAsRead = async (userId) => {
+  try {
+    const response = await api.put(`/notifications/read-all?userId=${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error);
+    return null;
+  }
+};
+
+export const deleteNotification = async (id) => {
+  try {
+    const response = await api.delete(`/notifications/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting notification:', error);
+    return null;
+  }
+};

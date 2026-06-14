@@ -11,9 +11,11 @@ import java.util.Optional;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, NotificationService notificationService) {
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public Optional<User> findByUsername(String username) {
@@ -31,7 +33,17 @@ public class UserService {
     public Optional<User> approve(Long userId) {
         return userRepository.findById(userId).map(user -> {
             user.setApproved(true);
-            return userRepository.save(user);
+            User savedUser = userRepository.save(user);
+            try {
+                notificationService.sendNotification(
+                        savedUser.getId(), 
+                        "Tài khoản được phê duyệt", 
+                        "Tài khoản của bạn đã được phê duyệt thành công bởi Quản trị viên."
+                );
+            } catch (Exception e) {
+                // Prevent notification failure from blocking approval
+            }
+            return savedUser;
         });
     }
 

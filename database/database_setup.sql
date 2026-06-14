@@ -158,6 +158,29 @@ BEGIN
 END
 GO
 
+-- Notifications Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'notifications')
+BEGIN
+    CREATE TABLE notifications (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        user_id BIGINT NOT NULL,
+        title NVARCHAR(255) NOT NULL,
+        message NVARCHAR(MAX) NOT NULL,
+        is_read BIT NOT NULL DEFAULT 0,
+        created_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    
+    CREATE INDEX idx_notifications_user_id ON notifications(user_id);
+    CREATE INDEX idx_notifications_is_read ON notifications(is_read);
+    PRINT 'Table notifications created successfully';
+END
+ELSE
+BEGIN
+    PRINT 'Table notifications already exists';
+END
+GO
+
 -- Student Groups Table
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'student_groups')
 BEGIN

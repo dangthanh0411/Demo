@@ -23,19 +23,22 @@ public class AdminService {
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     private final MentorClassRepository mentorClassRepository;
+    private final EvaluationRepository evaluationRepository;
 
     public AdminService(SemesterRepository semesterRepository,
                         DefenseScheduleRepository defenseScheduleRepository,
                         StudentGroupRepository studentGroupRepository,
                         UserRepository userRepository,
                         ProjectRepository projectRepository,
-                        MentorClassRepository mentorClassRepository) {
+                        MentorClassRepository mentorClassRepository,
+                        EvaluationRepository evaluationRepository) {
         this.semesterRepository = semesterRepository;
         this.defenseScheduleRepository = defenseScheduleRepository;
         this.studentGroupRepository = studentGroupRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.mentorClassRepository = mentorClassRepository;
+        this.evaluationRepository = evaluationRepository;
     }
 
     public List<Map<String, Object>> getSemesters() {
@@ -94,9 +97,91 @@ public class AdminService {
                     map.put("groupCode", g.getGroupCode());
                     map.put("groupName", g.getGroupName());
                     map.put("project", findProjectName(g.getGroupCode()));
+                    map.put("progress", g.getProgress());
+                    map.put("mentorId", g.getMentor() != null ? g.getMentor().getId() : null);
+                    map.put("mentorName", g.getMentor() != null
+                            ? (g.getMentor().getFullName() != null ? g.getMentor().getFullName() : g.getMentor().getUsername())
+                            : "—");
+                    map.put("semester", g.getMentorClass() != null ? g.getMentorClass().getSemester() : "—");
                     return map;
                 })
                 .collect(Collectors.toList());
+    }
+
+    public List<Map<String, Object>> getEvaluationOverview() {
+        return defenseScheduleRepository.findAllByOrderByDefenseDateAsc().stream()
+                .map(this::toEvaluationOverviewDto)
+                .collect(Collectors.toList());
+    }
+
+    public Map<String, Object> getReports() {
+        Map<String, Object> report = new LinkedHashMap<>();
+
+        report.put("totalStudents", userRepository.findByRole("Student").size());
+        report.put("totalMentors", userRepository.findByRole("Mentor").size());
+        report.put("totalCommittee", userRepository.findByRole("Committee").size());
+        report.put("totalGroups", studentGroupRepository.count());
+        report.put("totalClasses", mentorClassRepository.count());
+        report.put("pendingAccounts", userRepository.findByApprovedFalse().size());
+
+        List<Project> projects = projectRepository.findAll();
+        report.put("totalProjects", projects.size());
+        report.put("activeProjects", projects.stream().filter(p -> "In Progress".equals(p.getStatus())).count());
+        report.put("completedProjects", projects.stream().filter(p -> "Completed".equals(p.getStatus())).count());
+        report.put("onHoldProjects", projects.stream().filter(p -> "On Hold".equals(p.getStatus())).count());
+
+        List<DefenseSchedule> schedules = defenseScheduleRepository.findAllByOrderByDefenseDateAsc();
+        Map<String, Long> defenseByStatus = schedules.stream()
+                .collect(Collectors.groupingBy(s -> s.getStatus() != null ? s.getStatus() : "Unknown", Collectors.counting()));
+        report.put("defenseByStatus", defenseByStatus);
+        report.put("totalDefenses", schedules.size());
+
+        List<Evaluation> evaluations = evaluationRepository.findAllByOrderByUpdatedAtDesc();
+        Map<String, Long> recommendationCounts = evaluations.stream()
+                .filter(e -> e.getRecommendation() != null)
+                .collect(Collectors.groupingBy(Evaluation::getRecommendation, Collectors.counting()));
+        report.put("evaluationCount", evaluations.size());
+        report.put("recommendationCounts", recommendationCounts);
+        report.put("pendingEvaluations", Math.max(0, schedules.size() - evaluations.size()));
+
+        report.put("semesters", getSemesters());
+        report.put("classes", getMentorClasses());
+
+        report.put("groupProgress", studentGroupRepository.findAll().stream()
+                .map(g -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("groupCode", g.getGroupCode());
+                    map.put("groupName", g.getGroupName());
+                    map.put("project", findProjectName(g.getGroupCode()));
+                    map.put("progress", g.getProgress());
+                    map.put("mentorName", g.getMentor() != null
+                            ? (g.getMentor().getFullName() != null ? g.getMentor().getFullName() : g.getMentor().getUsername())
+                            : "—");
+                    map.put("semester", g.getMentorClass() != null ? g.getMentorClass().getSemester() : "—");
+                    return map;
+                })
+                .sorted(Comparator.comparingInt(m -> -(int) m.get("progress")))
+                .collect(Collectors.toList()));
+
+        report.put("recentProjects", projects.stream()
+                .sorted(Comparator.comparing(Project::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(10)
+                .map(p -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("id", p.getId());
+                    map.put("name", p.getName());
+                    map.put("groupId", p.getGroupId());
+                    map.put("status", p.getStatus());
+                    map.put("progress", p.getProgress());
+                    map.put("mentorName", p.getMentor() != null
+                            ? (p.getMentor().getFullName() != null ? p.getMentor().getFullName() : p.getMentor().getUsername())
+                            : "—");
+                    map.put("updatedAt", p.getUpdatedAt() != null ? p.getUpdatedAt().format(DATE_FMT) : "—");
+                    return map;
+                })
+                .collect(Collectors.toList()));
+
+        return report;
     }
 
     @Transactional
@@ -300,6 +385,48 @@ public class AdminService {
                 ? cls.getMentor().getFullName() : cls.getMentor().getUsername());
         map.put("mentorEmail", cls.getMentor().getUsername());
         map.put("groupCount", studentGroupRepository.countByMentorClass(cls));
+        return map;
+    }
+
+    private Map<String, Object> toEvaluationOverviewDto(DefenseSchedule schedule) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("defenseId", schedule.getId());
+        item.put("groupCode", schedule.getStudentGroup().getGroupCode());
+        item.put("groupName", schedule.getStudentGroup().getGroupName());
+        item.put("project", findProjectName(schedule.getStudentGroup().getGroupCode()));
+        item.put("defenseDate", schedule.getDefenseDate().toLocalDate().toString());
+        item.put("defenseTime", schedule.getDefenseDate().toLocalTime().toString().substring(0, 5));
+        item.put("timeSlot", schedule.getTimeSlot());
+        item.put("location", schedule.getLocation());
+        item.put("scheduleStatus", schedule.getStatus());
+        item.put("semesterName", schedule.getSemester() != null ? schedule.getSemester().getName() : "—");
+        item.put("committeeId", schedule.getCommittee() != null ? schedule.getCommittee().getId() : null);
+        item.put("committeeName", schedule.getCommittee() != null
+                ? (schedule.getCommittee().getFullName() != null ? schedule.getCommittee().getFullName() : schedule.getCommittee().getUsername())
+                : "—");
+
+        if (schedule.getCommittee() != null) {
+            evaluationRepository.findByDefenseIdAndEvaluatorId(schedule.getId(), schedule.getCommittee().getId())
+                    .ifPresentOrElse(
+                            ev -> item.put("evaluation", toEvaluationSummary(ev)),
+                            () -> item.put("evaluation", null)
+                    );
+        } else {
+            item.put("evaluation", null);
+        }
+        return item;
+    }
+
+    private Map<String, Object> toEvaluationSummary(Evaluation evaluation) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", evaluation.getId());
+        map.put("technicalScore", evaluation.getTechnicalScore());
+        map.put("presentationScore", evaluation.getPresentationScore());
+        map.put("innovationScore", evaluation.getInnovationScore());
+        map.put("overallScore", evaluation.getOverallScore());
+        map.put("recommendation", evaluation.getRecommendation());
+        map.put("feedback", evaluation.getFeedback());
+        map.put("updatedAt", evaluation.getUpdatedAt() != null ? evaluation.getUpdatedAt().format(DATE_FMT) : "");
         return map;
     }
 

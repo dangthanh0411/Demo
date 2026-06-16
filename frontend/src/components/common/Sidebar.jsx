@@ -2,7 +2,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
-  FaFolderOpen, FaTasks, FaClipboardCheck, FaChartBar, FaCog,
+  FaFolderOpen, FaClipboardCheck, FaChartBar, FaCog,
   FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
   FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine,
   FaPlay 
@@ -55,9 +55,6 @@ const Sidebar = () => {
     { path: '/semesters', name: 'Semesters', icon: FaCalendarAlt },
     { path: '/classes', name: 'Classes', icon: FaGraduationCap },
     { path: '/users', name: 'Users', icon: FaUserGraduate },
-    { path: '/groups', name: 'Student Groups', icon: FaUsers },
-    { path: '/projects', name: 'Projects', icon: FaFolderOpen },
-    { path: '/tasks', name: 'Tasks', icon: FaTasks },
     { path: '/defense', name: 'Defense Schedule', icon: FaClipboardCheck },
     { path: '/evaluations', name: 'Evaluations', icon: FaChartBar },
     { path: '/reports', name: 'Reports', icon: FaChartBar },

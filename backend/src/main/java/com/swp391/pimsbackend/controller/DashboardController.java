@@ -1,5 +1,7 @@
 package com.swp391.pimsbackend.controller;
 
+import com.swp391.pimsbackend.repository.MentorClassRepository;
+import com.swp391.pimsbackend.repository.StudentGroupRepository;
 import com.swp391.pimsbackend.service.ProjectService;
 import com.swp391.pimsbackend.service.TaskService;
 import com.swp391.pimsbackend.service.UserService;
@@ -17,11 +19,17 @@ public class DashboardController {
     private final UserService userService;
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final StudentGroupRepository studentGroupRepository;
+    private final MentorClassRepository mentorClassRepository;
 
-    public DashboardController(UserService userService, ProjectService projectService, TaskService taskService) {
+    public DashboardController(UserService userService, ProjectService projectService, TaskService taskService,
+                               StudentGroupRepository studentGroupRepository,
+                               MentorClassRepository mentorClassRepository) {
         this.userService = userService;
         this.projectService = projectService;
         this.taskService = taskService;
+        this.studentGroupRepository = studentGroupRepository;
+        this.mentorClassRepository = mentorClassRepository;
     }
 
     @GetMapping("/stats")
@@ -36,7 +44,9 @@ public class DashboardController {
         stats.put("completedProjects", projectService.findByStatus("Completed").size());
         stats.put("onHoldProjects", projectService.findByStatus("On Hold").size());
         stats.put("pendingAccounts", userService.findPendingAccounts().size());
-        
+        stats.put("totalGroups", studentGroupRepository.count());
+        stats.put("totalClasses", mentorClassRepository.count());
+
         return ResponseEntity.ok(stats);
     }
 

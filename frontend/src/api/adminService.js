@@ -80,6 +80,16 @@ export const getMentors = async () => {
   return response.data;
 };
 
+export const getAdminEvaluations = async () => {
+  const response = await api.get('/admin/evaluations');
+  return response.data;
+};
+
+export const getAdminReports = async () => {
+  const response = await api.get('/admin/reports');
+  return response.data;
+};
+
 export const semesterStatuses = ['Planning', 'Active', 'Completed'];
 export const defenseStatuses = ['Scheduled', 'In Progress', 'Completed', 'Rescheduled'];
 export const campusOptions = ['Hà Nội', 'Hồ Chí Minh', 'Đà Nẵng', 'Cần Thơ', 'Quy Nhon'];

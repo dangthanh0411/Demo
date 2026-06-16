@@ -3,7 +3,7 @@ import { Card, Dropdown } from 'react-bootstrap';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { FaEllipsisV } from 'react-icons/fa';
 
-const ProjectStatusChart = ({ data }) => {
+const ProjectStatusChart = ({ data, total }) => {
   // Định nghĩa bảng màu map chính xác theo trạng thái (Giống 100% ảnh mẫu)
   const colorMap = {
     'In Progress': '#103d2b', // Lục bảo đậm
@@ -64,7 +64,7 @@ const ProjectStatusChart = ({ data }) => {
           {/* Số hiển thị trung tâm nằm chính giữa tuyệt đối */}
           <div className="position-absolute text-center d-flex flex-column align-items-center justify-content-center" style={{ pointerEvents: 'none' }}>
             <h3 className="fw-bold m-0 text-dark" style={{ fontSize: '1.75rem', letterSpacing: '-0.5px', lineHeight: '1.2' }}>
-              284
+              {total ?? data.reduce((sum, item) => sum + item.value, 0)}
             </h3>
             <small className="text-muted" style={{ fontSize: '0.75rem', fontWeight: '500' }}>
               Total

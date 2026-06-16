@@ -32,6 +32,9 @@ import MentorReports from '../pages/Dashboard/Mentor/MentorReports';
 import AdminSemesters from '../pages/Dashboard/Admin/AdminSemesters';
 import AdminDefenseSchedule from '../pages/Dashboard/Admin/AdminDefenseSchedule';
 import AdminClasses from '../pages/Dashboard/Admin/AdminClasses';
+import AdminUsers from '../pages/Dashboard/Admin/AdminUsers';
+import AdminEvaluations from '../pages/Dashboard/Admin/AdminEvaluations';
+import AdminReports from '../pages/Dashboard/Admin/AdminReports';
 
 // IMPORT TRANG MY COURSE CỦA STUDENT
 import MyCourse from '../pages/Dashboard/Student/MyCourse';
@@ -83,6 +86,9 @@ const ReportsResolver = () => {
   const auth = useAuth();
   if (auth.user?.role === 'Mentor') {
     return <MentorReports />;
+  }
+  if (auth.user?.role === 'Admin') {
+    return <AdminReports />;
   }
   if (auth.user?.role === 'Committee') {
     return <CommitteeReports />;
@@ -145,12 +151,9 @@ const AppRoutes = () => {
         {/* CÁC ROUTE KHÁC CHO ADMIN / HỆ THỐNG */}
         <Route path="/classes" element={<RoleRoute role="Admin"><AdminClasses /></RoleRoute>} />
         <Route path="/semesters" element={<RoleRoute role="Admin"><AdminSemesters /></RoleRoute>} />
-        <Route path="/users" element={<PlaceholderPage name="Users" />} />
-        <Route path="/groups" element={<PlaceholderPage name="Student Groups" />} />
-        <Route path="/projects" element={<PlaceholderPage name="Projects" />} />
-        <Route path="/tasks" element={<PlaceholderPage name="Tasks" />} />
+        <Route path="/users" element={<RoleRoute role="Admin"><AdminUsers /></RoleRoute>} />
         <Route path="/defense" element={<RoleRoute role="Admin"><AdminDefenseSchedule /></RoleRoute>} />
-        <Route path="/evaluations" element={<PlaceholderPage name="Evaluations" />} />
+        <Route path="/evaluations" element={<RoleRoute role="Admin"><AdminEvaluations /></RoleRoute>} />
         <Route path="/reports" element={<ReportsResolver />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

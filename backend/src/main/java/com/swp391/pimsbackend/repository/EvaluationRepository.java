@@ -8,6 +8,7 @@ import java.util.Optional;
 
 public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
     List<Evaluation> findByEvaluatorIdOrderByUpdatedAtDesc(Long evaluatorId);
+    List<Evaluation> findAllByOrderByUpdatedAtDesc();
     Optional<Evaluation> findByDefenseIdAndEvaluatorId(Long defenseId, Long evaluatorId);
     long countByEvaluatorId(Long evaluatorId);
 }

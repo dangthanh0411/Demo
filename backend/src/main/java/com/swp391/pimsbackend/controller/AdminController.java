@@ -130,4 +130,14 @@ public class AdminController {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
+
+    @GetMapping("/evaluations")
+    public ResponseEntity<List<Map<String, Object>>> getEvaluationOverview() {
+        return ResponseEntity.ok(adminService.getEvaluationOverview());
+    }
+
+    @GetMapping("/reports")
+    public ResponseEntity<Map<String, Object>> getReports() {
+        return ResponseEntity.ok(adminService.getReports());
+    }
 }

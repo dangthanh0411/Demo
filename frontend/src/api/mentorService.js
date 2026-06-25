@@ -35,10 +35,11 @@ export const getMentorReviewQueue = async (mentorId) => {
   return response.data;
 };
 
-export const gradeSubmission = async (mentorId, submissionId, feedback, rating) => {
+export const gradeSubmission = async (mentorId, submissionId, feedback, rating, score) => {
   const response = await api.put(`/mentor/review-queue/${mentorId}/${submissionId}/grade`, {
     feedback,
     rating,
+    score: score != null ? String(score) : undefined,
   });
   return response.data;
 };

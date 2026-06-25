@@ -8,9 +8,8 @@ import { useAuth } from '../auth/AuthContext';
 import TeamManagement from '../pages/Dashboard/Student/TeamManagement';
 import MentorRequests from '../pages/Dashboard/Student/MentorRequests';
 import AIMatching from '../pages/Dashboard/Student/AIMatching';
-import ProjectWorkspace from '../pages/Dashboard/Student/ProjectWorkspace';
-import Milestones from '../pages/Dashboard/Student/Milestones';
-import Submissions from '../pages/Dashboard/Student/Submissions'; // ◄ ĐÃ THÊM IMPORT SUBMISSIONS TẠI ĐÂY
+import Submissions from '../pages/Dashboard/Student/Submissions';
+import StudentGrades from '../pages/Dashboard/Student/StudentGrades';
 
 // IMPORT CÁC DASHBOARD PHÂN THEO QUYỀN (ROLE)
 import AdminDashboard from '../pages/Dashboard/Admin/DashboardPage';
@@ -34,6 +33,7 @@ import AdminDefenseSchedule from '../pages/Dashboard/Admin/AdminDefenseSchedule'
 import AdminClasses from '../pages/Dashboard/Admin/AdminClasses';
 import AdminUsers from '../pages/Dashboard/Admin/AdminUsers';
 import AdminEvaluations from '../pages/Dashboard/Admin/AdminEvaluations';
+import AdminFinalGrades from '../pages/Dashboard/Admin/AdminFinalGrades';
 import AdminReports from '../pages/Dashboard/Admin/AdminReports';
 
 // IMPORT TRANG MY COURSE CỦA STUDENT
@@ -128,11 +128,10 @@ const AppRoutes = () => {
         <Route path="/team-management" element={<TeamManagement />} /> 
         <Route path="/ai-matching" element={<AIMatching />} /> 
         <Route path="/mentor-requests" element={<MentorRequests />} /> 
-        <Route path="/project-workspace" element={<ProjectWorkspace />} /> 
-        <Route path="/milestones" element={<Milestones />} /> 
         
         {/* ĐÃ THAY THẾ PLACEHOLDER THÀNH COMPONENT THẬT Ở ĐÂY */}
         <Route path="/submissions" element={<Submissions />} />
+        <Route path="/my-grades" element={<StudentGrades />} />
 
         {/* MENTOR */}
         <Route path="/mentor/classes" element={<RoleRoute role="Mentor"><MentorClasses /></RoleRoute>} />
@@ -154,6 +153,7 @@ const AppRoutes = () => {
         <Route path="/users" element={<RoleRoute role="Admin"><AdminUsers /></RoleRoute>} />
         <Route path="/defense" element={<RoleRoute role="Admin"><AdminDefenseSchedule /></RoleRoute>} />
         <Route path="/evaluations" element={<RoleRoute role="Admin"><AdminEvaluations /></RoleRoute>} />
+        <Route path="/final-grades" element={<RoleRoute role="Admin"><AdminFinalGrades /></RoleRoute>} />
         <Route path="/reports" element={<ReportsResolver />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

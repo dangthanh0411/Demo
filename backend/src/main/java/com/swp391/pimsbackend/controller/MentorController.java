@@ -96,10 +96,14 @@ public class MentorController {
         try {
             String feedback = body.get("feedback");
             String rating = body.getOrDefault("rating", "Good");
+            Double score = null;
+            if (body.get("score") != null && !body.get("score").isBlank()) {
+                score = Double.parseDouble(body.get("score"));
+            }
             if (feedback == null || feedback.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Feedback không được để trống."));
             }
-            Submission submission = mentorService.gradeSubmission(mentorId, submissionId, feedback.trim(), rating);
+            Submission submission = mentorService.gradeSubmission(mentorId, submissionId, feedback.trim(), rating, score);
             return ResponseEntity.ok(submission);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));

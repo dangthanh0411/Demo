@@ -19,4 +19,6 @@ public interface TopicGroupMemberRepository extends JpaRepository<TopicGroupMemb
     @Query("SELECT m FROM TopicGroupMember m WHERE m.student = :student AND m.topicGroup.mentorClass = :mentorClass")
     Optional<TopicGroupMember> findByStudentAndMentorClass(@Param("student") User student,
                                                            @Param("mentorClass") MentorClass mentorClass);
+
+    List<TopicGroupMember> findByStudentOrderByJoinedAtDesc(User student);
 }

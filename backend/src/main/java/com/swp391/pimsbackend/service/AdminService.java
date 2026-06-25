@@ -16,6 +16,7 @@ public class AdminService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", new Locale("vi", "VN"));
+    private static final List<String> RECOMMENDATIONS = List.of("Pass", "Conditional Pass", "Fail");
 
     private final SemesterRepository semesterRepository;
     private final DefenseScheduleRepository defenseScheduleRepository;
@@ -114,6 +115,46 @@ public class AdminService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public Map<String, Object> submitDefenseEvaluation(Long defenseId, Map<String, String> body) {
+        DefenseSchedule defense = defenseScheduleRepository.findById(defenseId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch chấm."));
+        User committee = defense.getCommittee();
+        if (committee == null) {
+            throw new IllegalArgumentException("Lịch chấm chưa có thành viên hội đồng.");
+        }
+
+        double technical = parseScore(body.get("technicalScore"), "Điểm kỹ thuật");
+        double presentation = parseScore(body.get("presentationScore"), "Điểm trình bày");
+        double innovation = parseScore(body.get("innovationScore"), "Điểm sáng tạo");
+        String recommendation = require(body, "recommendation");
+        if (!RECOMMENDATIONS.contains(recommendation)) {
+            throw new IllegalArgumentException("Kết luận không hợp lệ.");
+        }
+
+        Evaluation evaluation = evaluationRepository
+                .findByDefenseIdAndEvaluatorId(defenseId, committee.getId())
+                .orElse(new Evaluation());
+        evaluation.setDefense(defense);
+        evaluation.setStudentGroup(defense.getStudentGroup());
+        evaluation.setEvaluator(committee);
+        evaluation.setTechnicalScore(technical);
+        evaluation.setPresentationScore(presentation);
+        evaluation.setInnovationScore(innovation);
+        evaluation.setOverallScore(Math.round(((technical + presentation + innovation) / 3.0) * 10.0) / 10.0);
+        evaluation.setFeedback(body.get("feedback"));
+        evaluation.setRecommendation(recommendation);
+        evaluationRepository.save(evaluation);
+
+        defense.setStatus("Completed");
+        defenseScheduleRepository.save(defense);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("message", "Đã lưu điểm chấm thành công.");
+        result.put("evaluation", toEvaluationSummary(evaluation));
+        return result;
+    }
+
     public Map<String, Object> getReports() {
         Map<String, Object> report = new LinkedHashMap<>();
 
@@ -193,6 +234,9 @@ public class AdminService {
         if (!"Committee".equals(committee.getRole())) {
             throw new IllegalArgumentException("Tài khoản không phải Committee.");
         }
+        if (!committee.isApproved()) {
+            throw new IllegalArgumentException("Tài khoản Committee chưa được duyệt.");
+        }
 
         DefenseSchedule schedule = new DefenseSchedule();
         schedule.setStudentGroup(group);
@@ -216,6 +260,33 @@ public class AdminService {
     public DefenseSchedule updateDefenseSchedule(Long id, Map<String, String> body) {
         DefenseSchedule schedule = defenseScheduleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch chấm."));
+
+        if (body.containsKey("studentGroupId") && body.get("studentGroupId") != null && !body.get("studentGroupId").isBlank()) {
+            StudentGroup group = studentGroupRepository.findById(Long.parseLong(body.get("studentGroupId")))
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy nhóm."));
+            schedule.setStudentGroup(group);
+        }
+
+        if (body.containsKey("committeeId") && body.get("committeeId") != null && !body.get("committeeId").isBlank()) {
+            User committee = userRepository.findById(Long.parseLong(body.get("committeeId")))
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thành viên hội đồng."));
+            if (!"Committee".equals(committee.getRole())) {
+                throw new IllegalArgumentException("Tài khoản không phải Committee.");
+            }
+            if (!committee.isApproved()) {
+                throw new IllegalArgumentException("Tài khoản Committee chưa được duyệt.");
+            }
+            schedule.setCommittee(committee);
+        }
+
+        if (body.containsKey("semesterId") && body.get("semesterId") != null && !body.get("semesterId").isBlank()) {
+            Semester semester = semesterRepository.findById(Long.parseLong(body.get("semesterId")))
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy kỳ học."));
+            schedule.setSemester(semester);
+        } else if (body.containsKey("semesterId") && (body.get("semesterId") == null || body.get("semesterId").isBlank())) {
+            schedule.setSemester(null);
+        }
+
         if (body.containsKey("status")) schedule.setStatus(body.get("status"));
         if (body.containsKey("location")) schedule.setLocation(body.get("location"));
         if (body.containsKey("timeSlot")) schedule.setTimeSlot(body.get("timeSlot"));
@@ -457,5 +528,16 @@ public class AdminService {
             throw new IllegalArgumentException("Thiếu trường: " + key);
         }
         return value.trim();
+    }
+
+    private double parseScore(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Thiếu " + label + ".");
+        }
+        double score = Double.parseDouble(value);
+        if (score < 0 || score > 10) {
+            throw new IllegalArgumentException(label + " phải từ 0 đến 10.");
+        }
+        return score;
     }
 }

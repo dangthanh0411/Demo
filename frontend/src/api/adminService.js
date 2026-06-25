@@ -47,7 +47,7 @@ export const getAdminStudentGroups = async () => {
 
 export const getCommitteeUsers = async () => {
   const response = await api.get('/users/committee');
-  return response.data;
+  return (response.data || []).filter((user) => user.approved);
 };
 
 export const getCommitteeSchedules = async () => {
@@ -85,8 +85,28 @@ export const getAdminEvaluations = async () => {
   return response.data;
 };
 
+export const submitAdminDefenseGrade = async (defenseId, payload) => {
+  const response = await api.post(`/admin/evaluations/${defenseId}/grade`, payload);
+  return response.data;
+};
+
 export const getAdminReports = async () => {
   const response = await api.get('/admin/reports');
+  return response.data;
+};
+
+export const getAdminFinalGrades = async (params = {}) => {
+  const response = await api.get('/admin/final-grades', { params });
+  return response.data;
+};
+
+export const aiLoadAdminFinalGrades = async (query) => {
+  const response = await api.post('/admin/final-grades/ai-load', { query });
+  return response.data;
+};
+
+export const publishAdminFinalGrades = async (payload) => {
+  const response = await api.post('/admin/final-grades/publish', payload);
   return response.data;
 };
 

@@ -2,11 +2,12 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Badge, Table, Accordion, Alert, Button } from 'react-bootstrap';
 import { FaCalendarAlt, FaDoorOpen, FaClock, FaUsers } from 'react-icons/fa';
 import { getCommitteeSchedules } from '../../../api/committeeService';
-import { useCommitteeData } from './useCommitteeSession';
+import { useCommitteeData, useCommitteeSession } from './useCommitteeSession';
 import { COMMITTEE_PATHS } from './committeePaths';
 
 const CommitteeGradingSchedule = () => {
   const navigate = useNavigate();
+  const { user } = useCommitteeSession();
   const { data: schedules, loading, error, reload } = useCommitteeData(getCommitteeSchedules, []);
 
   if (loading) {
@@ -17,13 +18,18 @@ const CommitteeGradingSchedule = () => {
     <div className="px-1 py-2" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
       <div className="mb-4">
         <h3 className="fw-bold text-dark m-0">Lịch chấm điểm</h3>
-        <p className="text-muted small m-0 mt-1">Lịch bảo vệ các nhóm được phân công cho bạn.</p>
+        <p className="text-muted small m-0 mt-1">
+          Lịch bảo vệ các nhóm được phân công cho <strong>{user?.username}</strong>.
+        </p>
       </div>
 
       {error && <Alert variant="danger">{error} <Button size="sm" variant="link" onClick={reload}>Thử lại</Button></Alert>}
 
       {(schedules?.length ?? 0) === 0 && !error && (
-        <Alert variant="info">Chưa có lịch chấm nào được Admin phân công.</Alert>
+        <Alert variant="info">
+          Chưa có lịch chấm nào được Admin phân công cho tài khoản <strong>{user?.username}</strong>.
+          Admin cần chọn đúng email Committee này khi tạo lịch tại <strong>Defense Schedule</strong>.
+        </Alert>
       )}
 
       <Accordion defaultActiveKey="0" className="d-flex flex-column gap-3">

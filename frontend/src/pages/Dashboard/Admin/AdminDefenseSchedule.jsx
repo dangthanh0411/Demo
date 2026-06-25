@@ -92,6 +92,9 @@ const AdminDefenseSchedule = () => {
     try {
       if (editingId) {
         await updateDefenseSchedule(editingId, {
+          semesterId: form.semesterId,
+          studentGroupId: form.studentGroupId,
+          committeeId: form.committeeId,
           defenseDate: form.defenseDate,
           defenseTime: form.defenseTime,
           timeSlot: form.timeSlot,
@@ -210,58 +213,57 @@ const AdminDefenseSchedule = () => {
         <Form onSubmit={handleSubmit}>
           <Modal.Body>
             <Row className="g-3">
-              {!editingId && (
-                <>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="small fw-semibold">Kỳ học</Form.Label>
-                      <Form.Select
-                        value={form.semesterId}
-                        onChange={(e) => setForm({ ...form, semesterId: e.target.value })}
-                      >
-                        <option value="">— Không chọn —</option>
-                        {semesters.map((s) => (
-                          <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label className="small fw-semibold">Nhóm sinh viên *</Form.Label>
-                      <Form.Select
-                        value={form.studentGroupId}
-                        onChange={(e) => setForm({ ...form, studentGroupId: e.target.value })}
-                        required
-                      >
-                        <option value="">Chọn nhóm</option>
-                        {groups.map((g) => (
-                          <option key={g.id} value={g.id}>
-                            {g.groupCode} — {g.groupName}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={12}>
-                    <Form.Group>
-                      <Form.Label className="small fw-semibold">Thành viên hội đồng *</Form.Label>
-                      <Form.Select
-                        value={form.committeeId}
-                        onChange={(e) => setForm({ ...form, committeeId: e.target.value })}
-                        required
-                      >
-                        <option value="">Chọn Committee</option>
-                        {committees.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.fullName || c.username} ({c.email})
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </>
-              )}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Kỳ học</Form.Label>
+                  <Form.Select
+                    value={form.semesterId}
+                    onChange={(e) => setForm({ ...form, semesterId: e.target.value })}
+                  >
+                    <option value="">— Không chọn —</option>
+                    {semesters.map((s) => (
+                      <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Nhóm sinh viên *</Form.Label>
+                  <Form.Select
+                    value={form.studentGroupId}
+                    onChange={(e) => setForm({ ...form, studentGroupId: e.target.value })}
+                    required={!editingId}
+                  >
+                    <option value="">Chọn nhóm</option>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.groupCode} — {g.groupName}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Thành viên hội đồng *</Form.Label>
+                  <Form.Select
+                    value={form.committeeId}
+                    onChange={(e) => setForm({ ...form, committeeId: e.target.value })}
+                    required={!editingId}
+                  >
+                    <option value="">Chọn Committee</option>
+                    {committees.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.fullName || c.username} — {c.username}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  <Form.Text className="text-muted">
+                    Committee chỉ thấy lịch được gán đúng email này. Hãy chọn trùng tài khoản họ đăng nhập.
+                  </Form.Text>
+                </Form.Group>
+              </Col>
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Ngày chấm *</Form.Label>

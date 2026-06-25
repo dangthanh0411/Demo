@@ -1,5 +1,7 @@
 package com.swp391.pimsbackend;
 
+import com.swp391.pimsbackend.committee.model.CommitteePublishedResult;
+import com.swp391.pimsbackend.committee.repository.CommitteePublishedResultRepository;
 import com.swp391.pimsbackend.model.*;
 import com.swp391.pimsbackend.repository.*;
 import org.springframework.boot.CommandLineRunner;
@@ -7,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -19,6 +22,8 @@ public class DataInitializer implements CommandLineRunner {
     private final ProjectRepository projectRepository;
     private final SemesterRepository semesterRepository;
     private final DefenseScheduleRepository defenseScheduleRepository;
+    private final EvaluationRepository evaluationRepository;
+    private final CommitteePublishedResultRepository publishedResultRepository;
 
     public DataInitializer(UserRepository userRepository,
                            MentorClassRepository mentorClassRepository,
@@ -27,7 +32,9 @@ public class DataInitializer implements CommandLineRunner {
                            SubmissionRepository submissionRepository,
                            ProjectRepository projectRepository,
                            SemesterRepository semesterRepository,
-                           DefenseScheduleRepository defenseScheduleRepository) {
+                           DefenseScheduleRepository defenseScheduleRepository,
+                           EvaluationRepository evaluationRepository,
+                           CommitteePublishedResultRepository publishedResultRepository) {
         this.userRepository = userRepository;
         this.mentorClassRepository = mentorClassRepository;
         this.studentGroupRepository = studentGroupRepository;
@@ -36,6 +43,8 @@ public class DataInitializer implements CommandLineRunner {
         this.projectRepository = projectRepository;
         this.semesterRepository = semesterRepository;
         this.defenseScheduleRepository = defenseScheduleRepository;
+        this.evaluationRepository = evaluationRepository;
+        this.publishedResultRepository = publishedResultRepository;
     }
 
     @Override
@@ -62,6 +71,33 @@ public class DataInitializer implements CommandLineRunner {
         if (semesterRepository.count() == 0) {
             seedSemesterAndDefense(committee, committee2);
         }
+        ensureSpring2026Semester(committee, committee2);
+
+        userRepository.findByUsername("mentor@fpt.edu.vn").ifPresent(this::ensureRealisticSubmissionData);
+        userRepository.findByUsername("committee@fpt.edu.vn").ifPresent(this::ensureCommitteeGradeData);
+        ensureMentorScoresFromRatings();
+    }
+
+    private void ensureMentorScoresFromRatings() {
+        submissionRepository.findByStatusOrderBySubmittedAtDesc("Graded").forEach(submission -> {
+            if (submission.getMentorScore() == null && submission.getRating() != null) {
+                submission.setMentorScore(scoreFromRating(submission.getRating()));
+                submissionRepository.save(submission);
+            }
+        });
+    }
+
+    private static Double scoreFromRating(String rating) {
+        if (rating == null) {
+            return null;
+        }
+        return switch (rating) {
+            case "Excellent" -> 9.5;
+            case "Good" -> 8.5;
+            case "Needs Improvement" -> 6.5;
+            case "At Risk" -> 5.0;
+            default -> null;
+        };
     }
 
     private void seedMentorData(User mentor, User mentor2, User student, User student2) {
@@ -72,7 +108,7 @@ public class DataInitializer implements CommandLineRunner {
 
         StudentGroup alpha = saveGroup("SE1701", "Team Alpha", "Software Engineering",
                 "Nguyễn Văn A, Trần Thị B, Lê Văn C, Phạm Thị D",
-                85, 3, 5, "2 giờ trước", capstone, mentor);
+                85, 3, 4, "2 giờ trước", capstone, mentor);
         StudentGroup api = saveGroup("SE1703", "Team API", "Software Engineering",
                 "Hoàng Văn E, Vũ Thị F, Đặng Văn G",
                 43, 1, 5, "6 ngày trước", capstone, mentor);
@@ -105,21 +141,179 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (submissionRepository.count() == 0) {
-            saveSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor,
-                    "System Architecture Document", "Milestone 2",
-                    "Pending", LocalDate.now().plusDays(2), "Nguyễn Văn A");
-            saveSubmission("AI1604", "Team Vision", "EduChain Ledger", mentor,
-                    "Midterm Report", "Midterm",
-                    "Pending", LocalDate.now().minusDays(1), "Vũ Văn H");
-            saveSubmission("SE1704", "Team Nexus", "EcoTrack Mobile", mentor,
-                    "Schema Design", "Milestone 1",
-                    "Graded", LocalDate.now().minusDays(5), "Hoàng Văn E",
-                    "Schema tốt, cần bổ sung index cho bảng submissions.", "Good");
-            saveSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor,
-                    "Database Design", "Milestone 2 — Thiết kế hệ thống",
-                    "Graded", LocalDate.now().minusDays(2), "Trần Thị B",
-                    "Database schema chưa chuẩn hóa đủ. Nên tách bảng users và profiles.", "Needs Improvement");
+            seedDefaultSubmissions(mentor);
         }
+    }
+
+    private void seedDefaultSubmissions(User mentor) {
+        seedPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 1, false,
+                "Milestone 1: Requirement Analysis & Design",
+                "Assessment 1 (Week 3) — Milestone 1: Requirement Analysis & Design",
+                "Graded", LocalDate.now().minusDays(45), "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims",
+                "https://drive.google.com/file/d/m1-srs-alpha",
+                "SRS ≥15 trang, ERD và weekly reports.",
+                "SRS và thiết kế đạt yêu cầu cơ bản.", "Good");
+        seedPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 2, false,
+                "Milestone 2: Workflow Implementation",
+                "Assessment 2 (Week 8) — Milestone 2: Workflow 1 & 2 Implementation",
+                "Graded", LocalDate.now().minusDays(20), "Trần Thị B",
+                "https://github.com/team-alpha/smartteam-pims/tree/milestone-2",
+                "https://drive.google.com/file/d/m2-workflow-alpha",
+                "Workflow 0+1+2 và database script.",
+                "Workflow 2 cần bổ sung exception paths.", "Needs Improvement");
+        seedPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 3, false,
+                "Milestone 3: System Completion & Testing",
+                "Assessment 3 (Week 10) — Milestone 3: Full System Completion & Testing",
+                "Graded", LocalDate.now().minusDays(5), "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims/releases/tag/m3",
+                "https://drive.google.com/file/d/m3-testing-alpha",
+                "25 test cases và 3 milestone reports.",
+                "Test coverage tốt, demo ổn.", "Good");
+        seedPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 4, true,
+                "Final Project Presentation",
+                "Final Project Presentation",
+                "Pending", LocalDate.now().plusDays(14), "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims/releases/tag/final",
+                "https://drive.google.com/file/d/final-report-alpha",
+                "Báo cáo cuối kỳ, slide và video demo bảo vệ.",
+                null, null);
+    }
+
+    private void ensureRealisticSubmissionData(User mentor) {
+        upsertPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 1, false,
+                "Assessment 1 (Week 3) — Milestone 1: Requirement Analysis & Design",
+                "Milestone 1: Requirement Analysis & Design",
+                List.of("giai đoạn 1", "milestone 1", "requirement analysis", "proposal", "srs"),
+                "Graded", "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims",
+                "https://drive.google.com/file/d/m1-srs-alpha",
+                "SRS ≥15 trang, ERD và weekly reports.",
+                "SRS và thiết kế đạt yêu cầu cơ bản.", "Good",
+                LocalDate.now().minusDays(45));
+        upsertPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 2, false,
+                "Assessment 2 (Week 8) — Milestone 2: Workflow 1 & 2 Implementation",
+                "Milestone 2: Workflow Implementation",
+                List.of("giai đoạn 2", "milestone 2", "workflow", "implementation", "srs", "thiết kế"),
+                "Graded", "Trần Thị B",
+                "https://github.com/team-alpha/smartteam-pims/tree/milestone-2",
+                "https://drive.google.com/file/d/m2-workflow-alpha",
+                "Workflow 0+1+2 và database script.",
+                "Workflow 2 cần bổ sung exception paths.", "Needs Improvement",
+                LocalDate.now().minusDays(20));
+        upsertPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 3, false,
+                "Assessment 3 (Week 10) — Milestone 3: Full System Completion & Testing",
+                "Milestone 3: System Completion & Testing",
+                List.of("giai đoạn 3", "milestone 3", "midterm", "testing", "completion"),
+                "Graded", "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims/releases/tag/m3",
+                "https://drive.google.com/file/d/m3-testing-alpha",
+                "25 test cases và 3 milestone reports.",
+                "Test coverage tốt, demo ổn.", "Good",
+                LocalDate.now().minusDays(5));
+        upsertPhaseSubmission("SE1701", "Team Alpha", "SmartTeam PIMS", mentor, 4, true,
+                "Final Project Presentation",
+                "Final Project Presentation",
+                List.of("giai đoạn 4", "milestone 4", "final", "final project", "presentation"),
+                "Pending", "Nguyễn Văn A",
+                "https://github.com/team-alpha/smartteam-pims/releases/tag/final",
+                "https://drive.google.com/file/d/final-report-alpha",
+                "Báo cáo cuối kỳ, slide và video demo bảo vệ.",
+                null, null,
+                LocalDate.now().plusDays(14));
+        upsertPhaseSubmission("AI1604", "Team Vision", "EduChain Ledger", mentor, 1, false,
+                "Assessment 1 (Week 3) — Milestone 1: Requirement Analysis & Design",
+                "Milestone 1: Requirement Analysis & Design",
+                List.of("giai đoạn 1", "milestone 1", "requirement", "proposal"),
+                "Pending", "Vũ Văn H",
+                "https://github.com/team-vision/educhain",
+                "https://drive.google.com/file/d/m1-vision",
+                "Proposal blockchain chứng chỉ số.",
+                null, null,
+                LocalDate.now().plusDays(7));
+
+        studentGroupRepository.findByGroupCode("SE1701").ifPresent(group -> {
+            group.setMilestoneDone(3);
+            group.setMilestoneTotal(4);
+            group.setProgress(82);
+            studentGroupRepository.save(group);
+        });
+    }
+
+    private void seedPhaseSubmission(String groupCode, String groupName, String project, User mentor,
+                                     int phaseId, boolean submitToCommittee,
+                                     String title, String milestone, String status,
+                                     LocalDate dueDate, String studentName,
+                                     String repoLink, String docLink, String note,
+                                     String feedback, String rating) {
+        saveSubmissionWithLinks(groupCode, groupName, project, mentor, title, milestone, status,
+                dueDate, studentName, repoLink, docLink, note, feedback, rating, phaseId, submitToCommittee);
+    }
+
+    private void upsertPhaseSubmission(String groupCode, String groupName, String project, User mentor,
+                                       int phaseId, boolean submitToCommittee,
+                                       String milestone, String title, List<String> matchKeys,
+                                       String status, String studentName,
+                                       String repoLink, String docLink, String note,
+                                       String feedback, String rating, LocalDate dueDate) {
+        List<Submission> existing = submissionRepository.findByGroupCodeOrderBySubmittedAtDesc(groupCode);
+        Submission target = existing.stream()
+                .filter(s -> matchesSubmission(s, matchKeys))
+                .findFirst()
+                .orElse(null);
+
+        if (target == null && "Pending".equals(status)) {
+            target = existing.stream()
+                    .filter(s -> "Pending".equals(s.getStatus()))
+                    .filter(s -> matchesSubmission(s, matchKeys) || s.getMilestone() == null)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (target == null) {
+            saveSubmissionWithLinks(groupCode, groupName, project, mentor, title, milestone,
+                    status, dueDate, studentName, repoLink, docLink, note, feedback, rating);
+            return;
+        }
+
+        target.setMilestone(milestone);
+        target.setTitle(title);
+        target.setStatus(status);
+        target.setStudentName(studentName);
+        target.setDueDate(dueDate);
+        target.setFileUrl(buildLinksJson(repoLink, docLink, note, phaseId, submitToCommittee));
+        if (feedback != null) {
+            target.setFeedback(feedback);
+        }
+        if (rating != null) {
+            target.setRating(rating);
+            target.setMentorScore(scoreFromRating(rating));
+        }
+        submissionRepository.save(target);
+    }
+
+    private boolean matchesSubmission(Submission submission, List<String> matchKeys) {
+        String combined = ((submission.getMilestone() != null ? submission.getMilestone() : "") + " "
+                + (submission.getTitle() != null ? submission.getTitle() : "")).toLowerCase();
+        return matchKeys.stream().anyMatch(combined::contains);
+    }
+
+    private String buildLinksJson(String repoLink, String docLink, String note, int phaseId, boolean submitToCommittee) {
+        return String.format(
+                "{\"repoLink\":\"%s\",\"docLink\":\"%s\",\"note\":\"%s\",\"phaseId\":\"%d\",\"audience\":\"%s\"}",
+                escapeJson(repoLink),
+                escapeJson(docLink),
+                escapeJson(note),
+                phaseId,
+                submitToCommittee ? "MENTOR_AND_COMMITTEE" : "MENTOR_ONLY"
+        );
+    }
+
+    private String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private User seedUser(String username, String password, String role,
@@ -176,13 +370,16 @@ public class DataInitializer implements CommandLineRunner {
     private void saveSubmission(String groupCode, String groupName, String project, User mentor,
                                 String title, String milestone, String status,
                                 LocalDate dueDate, String studentName) {
-        saveSubmission(groupCode, groupName, project, mentor, title, milestone, status, dueDate, studentName, null, null);
+        saveSubmissionWithLinks(groupCode, groupName, project, mentor, title, milestone, status,
+                dueDate, studentName, "", "", "", null, null);
     }
 
-    private void saveSubmission(String groupCode, String groupName, String project, User mentor,
-                                String title, String milestone, String status,
-                                LocalDate dueDate, String studentName,
-                                String feedback, String rating) {
+    private void saveSubmissionWithLinks(String groupCode, String groupName, String project, User mentor,
+                                         String title, String milestone, String status,
+                                         LocalDate dueDate, String studentName,
+                                         String repoLink, String docLink, String note,
+                                         String feedback, String rating,
+                                         int phaseId, boolean submitToCommittee) {
         Submission s = new Submission();
         s.setGroupCode(groupCode);
         s.setGroupName(groupName);
@@ -193,11 +390,29 @@ public class DataInitializer implements CommandLineRunner {
         s.setStatus(status);
         s.setDueDate(dueDate);
         s.setSubmittedAt(LocalDateTime.now().minusDays(2));
-        s.setFileUrl("#");
+        s.setFileUrl(buildLinksJson(repoLink, docLink, note, phaseId, submitToCommittee));
         s.setStudentName(studentName);
         s.setFeedback(feedback);
         s.setRating(rating);
+        s.setMentorScore(scoreFromRating(rating));
         submissionRepository.save(s);
+    }
+
+    private void saveSubmissionWithLinks(String groupCode, String groupName, String project, User mentor,
+                                         String title, String milestone, String status,
+                                         LocalDate dueDate, String studentName,
+                                         String repoLink, String docLink, String note,
+                                         String feedback, String rating) {
+        saveSubmissionWithLinks(groupCode, groupName, project, mentor, title, milestone, status,
+                dueDate, studentName, repoLink, docLink, note, feedback, rating, 1, false);
+    }
+
+    private void saveSubmission(String groupCode, String groupName, String project, User mentor,
+                                String title, String milestone, String status,
+                                LocalDate dueDate, String studentName,
+                                String feedback, String rating) {
+        saveSubmissionWithLinks(groupCode, groupName, project, mentor, title, milestone, status,
+                dueDate, studentName, "", "", "", feedback, rating);
     }
 
     private void seedSemesterAndDefense(User committee, User committee2) {
@@ -232,6 +447,31 @@ public class DataInitializer implements CommandLineRunner {
         saveDefense(fall24, "SE1802", committee2, slot2, "Ca 2: 13:30 — 16:00", "P.302 — Tòa Alpha");
     }
 
+    private void ensureSpring2026Semester(User committee, User committee2) {
+        Semester sp26 = semesterRepository.findByCode("SP26_CAP391").orElseGet(() -> {
+            Semester semester = new Semester();
+            semester.setCode("SP26_CAP391");
+            semester.setName("Capstone Spring 2026");
+            semester.setDescription("Kỳ Capstone Project Spring 2026 — FPT University");
+            semester.setStartDate(LocalDate.of(2026, 1, 15));
+            semester.setEndDate(LocalDate.of(2026, 5, 30));
+            semester.setStatus("Active");
+            return semesterRepository.save(semester);
+        });
+
+        if (!defenseScheduleRepository.findBySemesterOrderByDefenseDateAsc(sp26).isEmpty()) {
+            return;
+        }
+
+        LocalDateTime slot1 = LocalDate.of(2026, 6, 20).atTime(8, 0);
+        saveDefense(sp26, "SE1701", committee, slot1, "Ca 1: 08:00 — 10:30", "P.401 — Tòa Beta");
+        saveDefense(sp26, "AI1604", committee, slot1, "Ca 1: 08:00 — 10:30", "P.401 — Tòa Beta");
+        saveDefense(sp26, "SE1703", committee, slot1, "Ca 1: 08:00 — 10:30", "P.401 — Tòa Beta");
+
+        LocalDateTime slot2 = LocalDate.of(2026, 6, 20).atTime(13, 30);
+        saveDefense(sp26, "SE1802", committee2, slot2, "Ca 2: 13:30 — 16:00", "P.402 — Tòa Beta");
+    }
+
     private void saveDefense(Semester semester, String groupCode, User committee,
                              LocalDateTime defenseDate, String timeSlot, String location) {
         studentGroupRepository.findByGroupCode(groupCode).ifPresent(group -> {
@@ -246,5 +486,90 @@ public class DataInitializer implements CommandLineRunner {
             schedule.setNotes("Lịch bảo vệ Capstone");
             defenseScheduleRepository.save(schedule);
         });
+    }
+
+    private void ensureCommitteeGradeData(User committee) {
+        seedCommitteeEvaluation("SE1701", committee, 8.5, 8.0, 9.0, "Pass",
+                "Nhóm trình bày tốt, demo ổn định, đạt yêu cầu Capstone.", true);
+        seedCommitteeEvaluation("SE1703", committee, 3.2, 3.5, 3.0, "Fail",
+                "Sản phẩm chưa hoàn thiện, trả lời phản biện yếu — điểm hội đồng dưới 4.", true);
+
+        userRepository.findByUsername("mentor@fpt.edu.vn").ifPresent(mentor ->
+                ensureApiTeamMentorGrades(mentor));
+    }
+
+    private void ensureApiTeamMentorGrades(User mentor) {
+        upsertPhaseSubmission("SE1703", "Team API", "E-Commerce API", mentor, 1, false,
+                "Assessment 1 (Week 3) — Milestone 1: Requirement Analysis & Design",
+                "Milestone 1: Requirement Analysis & Design",
+                List.of("giai đoạn 1", "milestone 1", "requirement analysis", "proposal", "srs"),
+                "Graded", "Hoàng Văn E",
+                "https://github.com/team-api/ecommerce-api",
+                "https://drive.google.com/file/d/se1703-m1",
+                "SRS cơ bản.", "SRS đạt mức tối thiểu.", "Good",
+                LocalDate.now().minusDays(40));
+        upsertPhaseSubmission("SE1703", "Team API", "E-Commerce API", mentor, 2, false,
+                "Assessment 2 (Week 8) — Milestone 2: Workflow 1 & 2 Implementation",
+                "Milestone 2: Workflow Implementation",
+                List.of("giai đoạn 2", "milestone 2", "workflow", "implementation"),
+                "Graded", "Vũ Thị F",
+                "https://github.com/team-api/ecommerce-api/tree/m2",
+                "https://drive.google.com/file/d/se1703-m2",
+                "Workflow 1.", "Workflow chưa đủ exception.", "Needs Improvement",
+                LocalDate.now().minusDays(25));
+        upsertPhaseSubmission("SE1703", "Team API", "E-Commerce API", mentor, 3, false,
+                "Assessment 3 (Week 10) — Milestone 3: Full System Completion & Testing",
+                "Milestone 3: System Completion & Testing",
+                List.of("giai đoạn 3", "milestone 3", "testing", "completion"),
+                "Graded", "Đặng Văn G",
+                "https://github.com/team-api/ecommerce-api/releases/m3",
+                "https://drive.google.com/file/d/se1703-m3",
+                "Test cases.", "Coverage thấp.", "At Risk",
+                LocalDate.now().minusDays(10));
+        upsertPhaseSubmission("SE1703", "Team API", "E-Commerce API", mentor, 4, true,
+                "Final Project Presentation",
+                "Final Project Presentation",
+                List.of("giai đoạn 4", "milestone 4", "final", "presentation"),
+                "Graded", "Hoàng Văn E",
+                "https://github.com/team-api/ecommerce-api/releases/final",
+                "https://drive.google.com/file/d/se1703-final",
+                "Báo cáo cuối kỳ.", "Chờ hội đồng chấm.", "At Risk",
+                LocalDate.now().minusDays(3));
+    }
+
+    private void seedCommitteeEvaluation(String groupCode, User committee, double technical,
+                                         double presentation, double innovation, String recommendation,
+                                         String feedback, boolean publish) {
+        studentGroupRepository.findByGroupCode(groupCode).ifPresent(group ->
+                defenseScheduleRepository.findAllByOrderByDefenseDateAsc().stream()
+                        .filter(d -> d.getStudentGroup() != null
+                                && groupCode.equals(d.getStudentGroup().getGroupCode()))
+                        .findFirst()
+                        .ifPresent(defense -> {
+                            Evaluation evaluation = evaluationRepository
+                                    .findByDefenseIdAndEvaluatorId(defense.getId(), committee.getId())
+                                    .orElse(new Evaluation());
+                            evaluation.setDefense(defense);
+                            evaluation.setStudentGroup(group);
+                            evaluation.setEvaluator(committee);
+                            evaluation.setTechnicalScore(technical);
+                            evaluation.setPresentationScore(presentation);
+                            evaluation.setInnovationScore(innovation);
+                            evaluation.setOverallScore(Math.round(((technical + presentation + innovation) / 3.0) * 10.0) / 10.0);
+                            evaluation.setRecommendation(recommendation);
+                            evaluation.setFeedback(feedback);
+                            evaluationRepository.save(evaluation);
+
+                            defense.setStatus("Completed");
+                            defenseScheduleRepository.save(defense);
+
+                            if (publish && publishedResultRepository.findByEvaluationId(evaluation.getId()).isEmpty()) {
+                                CommitteePublishedResult published = new CommitteePublishedResult();
+                                published.setEvaluationId(evaluation.getId());
+                                published.setCommitteeId(committee.getId());
+                                published.setDefenseId(defense.getId());
+                                publishedResultRepository.save(published);
+                            }
+                        }));
     }
 }

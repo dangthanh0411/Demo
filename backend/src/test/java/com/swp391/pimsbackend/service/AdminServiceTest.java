@@ -30,6 +30,8 @@ public class AdminServiceTest {
     private ProjectRepository projectRepository;
     @Mock
     private MentorClassRepository mentorClassRepository;
+    @Mock
+    private EvaluationRepository evaluationRepository;
 
     @InjectMocks
     private AdminService adminService;

@@ -46,6 +46,8 @@ public class Submission {
 
     private String rating;
 
+    private Double mentorScore;
+
     private String studentName;
 
     public Submission() {
@@ -77,6 +79,8 @@ public class Submission {
     public void setFeedback(String feedback) { this.feedback = feedback; }
     public String getRating() { return rating; }
     public void setRating(String rating) { this.rating = rating; }
+    public Double getMentorScore() { return mentorScore; }
+    public void setMentorScore(Double mentorScore) { this.mentorScore = mentorScore; }
     public String getStudentName() { return studentName; }
     public void setStudentName(String studentName) { this.studentName = studentName; }
 }

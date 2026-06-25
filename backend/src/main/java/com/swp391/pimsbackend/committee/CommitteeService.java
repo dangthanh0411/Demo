@@ -1,5 +1,7 @@
 package com.swp391.pimsbackend.committee;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.swp391.pimsbackend.committee.model.CommitteePublishedResult;
 import com.swp391.pimsbackend.committee.repository.CommitteePublishedResultRepository;
 import com.swp391.pimsbackend.model.*;
@@ -27,19 +29,22 @@ public class CommitteeService {
     private final ProjectRepository projectRepository;
     private final SubmissionRepository submissionRepository;
     private final CommitteePublishedResultRepository publishedResultRepository;
+    private final ObjectMapper objectMapper;
 
     public CommitteeService(DefenseScheduleRepository defenseScheduleRepository,
                             EvaluationRepository evaluationRepository,
                             UserRepository userRepository,
                             ProjectRepository projectRepository,
                             SubmissionRepository submissionRepository,
-                            CommitteePublishedResultRepository publishedResultRepository) {
+                            CommitteePublishedResultRepository publishedResultRepository,
+                            ObjectMapper objectMapper) {
         this.defenseScheduleRepository = defenseScheduleRepository;
         this.evaluationRepository = evaluationRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.submissionRepository = submissionRepository;
         this.publishedResultRepository = publishedResultRepository;
+        this.objectMapper = objectMapper;
     }
 
     public Map<String, Object> getDashboardStats(Long committeeId) {
@@ -168,11 +173,21 @@ public class CommitteeService {
 
     public List<Map<String, Object>> getPendingReports(Long committeeId) {
         Set<String> groupCodes = assignedGroupCodes(requireCommittee(committeeId));
-        return submissionRepository.findByStatusOrderBySubmittedAtDesc("Graded").stream()
+        List<Map<String, Object>> reports = new ArrayList<>();
+
+        submissionRepository.findByStatusOrderBySubmittedAtDesc("Pending").stream()
+                .filter(s -> groupCodes.contains(s.getGroupCode()))
+                .filter(this::isCommitteeSubmission)
+                .map(this::toReportReviewDto)
+                .forEach(reports::add);
+
+        submissionRepository.findByStatusOrderBySubmittedAtDesc("Graded").stream()
                 .filter(s -> groupCodes.contains(s.getGroupCode()))
                 .filter(s -> !"Committee Approved".equals(s.getStatus()) && !"Committee Rejected".equals(s.getStatus()))
                 .map(this::toReportReviewDto)
-                .collect(Collectors.toList());
+                .forEach(reports::add);
+
+        return reports;
     }
 
     @Transactional
@@ -352,9 +367,42 @@ public class CommitteeService {
         Set<String> groupCodes = assigned.stream()
                 .map(s -> s.getStudentGroup().getGroupCode())
                 .collect(Collectors.toSet());
-        return submissionRepository.findByStatusOrderBySubmittedAtDesc("Graded").stream()
+        long gradedPending = submissionRepository.findByStatusOrderBySubmittedAtDesc("Graded").stream()
                 .filter(s -> groupCodes.contains(s.getGroupCode()))
+                .filter(s -> !"Committee Approved".equals(s.getStatus()) && !"Committee Rejected".equals(s.getStatus()))
                 .count();
+        long finalSubmitted = submissionRepository.findByStatusOrderBySubmittedAtDesc("Pending").stream()
+                .filter(s -> groupCodes.contains(s.getGroupCode()))
+                .filter(this::isCommitteeSubmission)
+                .count();
+        return gradedPending + finalSubmitted;
+    }
+
+    private boolean isCommitteeSubmission(Submission submission) {
+        return "MENTOR_AND_COMMITTEE".equals(decodeSubmissionPayload(submission.getFileUrl()).get("audience"));
+    }
+
+    private Map<String, String> decodeSubmissionPayload(String fileUrl) {
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put("repoLink", "");
+        result.put("docLink", "");
+        result.put("note", "");
+        result.put("audience", "MENTOR_ONLY");
+        if (fileUrl == null || fileUrl.isBlank() || "#".equals(fileUrl)) {
+            return result;
+        }
+        if (fileUrl.trim().startsWith("{")) {
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, String> parsed = objectMapper.readValue(fileUrl, Map.class);
+                result.putAll(parsed);
+            } catch (JsonProcessingException ignored) {
+                result.put("docLink", fileUrl);
+            }
+        } else if (fileUrl.startsWith("http")) {
+            result.put("docLink", fileUrl);
+        }
+        return result;
     }
 
     private long countByRecommendation(Long committeeId, String recommendation) {
@@ -402,6 +450,18 @@ public class CommitteeService {
         Map<String, Object> map = toFeedbackDto(s);
         map.put("status", s.getStatus());
         map.put("submissionId", s.getId());
+        Map<String, String> payload = decodeSubmissionPayload(s.getFileUrl());
+        map.put("studentNote", payload.getOrDefault("note", ""));
+        map.put("submitAudience", "MENTOR_AND_COMMITTEE".equals(payload.get("audience"))
+                ? "Mentor + Committee" : "Mentor");
+        List<Map<String, String>> links = new ArrayList<>();
+        if (!payload.getOrDefault("repoLink", "").isBlank()) {
+            links.add(Map.of("type", "github", "label", "GitHub", "url", payload.get("repoLink")));
+        }
+        if (!payload.getOrDefault("docLink", "").isBlank()) {
+            links.add(Map.of("type", "drive", "label", "Google Drive", "url", payload.get("docLink")));
+        }
+        map.put("links", links);
         return map;
     }
 

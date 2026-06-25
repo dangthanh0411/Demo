@@ -1,30 +1,60 @@
-import React, { useState } from 'react';
-import { Row, Col, Card, ProgressBar, Badge, Button, Table, Modal, Form } from 'react-bootstrap';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Row, Col, Card, ProgressBar, Badge, Button, Table, Modal, Form, Spinner, Alert } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
+import { getStudentDashboard } from '../../../api/studentService';
+import StudentGradesPanel from './StudentGradesPanel';
 import { 
-  FaCheckCircle, FaArrowUp, FaPlus, FaBrain, FaRegCommentDots, 
-  FaChevronRight, FaChevronLeft, FaUserPlus, FaTrashAlt 
+  FaPlus, FaBrain, FaRegCommentDots, 
+  FaChevronRight, FaChevronLeft
 } from 'react-icons/fa';
 import { BiCalendarExclamation } from 'react-icons/bi';
+
+const ratingScore = (rating) => {
+  switch (rating) {
+    case 'Excellent': return '9.5';
+    case 'Good': return '8.5';
+    case 'Needs Improvement': return '6.5';
+    case 'At Risk': return '5.0';
+    default: return '—';
+  }
+};
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
   const auth = useAuth();
+  const studentId = auth.user?.id;
   const displayName = auth.user?.fullName?.trim() || auth.user?.username?.split('@')[0] || 'bạn';
 
-  // ================= STATE QUẢN LÝ THÀNH VIÊN NHÓM =================
-  const [teamMembers, setTeamMembers] = useState([
-    { name: 'Alex Nguyen', role: 'Leader / Frontend', email: 'alex.n@university.edu', tasks: '4 active', status: 'Online', variant: 'success' },
-    { name: 'Sarah Chen', role: 'Backend Engineer', email: 's.chen@university.edu', tasks: '2 active', status: 'Away', variant: 'warning' },
-    { name: 'Minh Tu', role: 'Data Scientist', email: 'tu.m@university.edu', tasks: '2 active', status: 'Online', variant: 'success' },
-  ]);
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteName, setInviteName] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('Frontend Engineer');
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // ================= STATE QUẢN LÝ KANBAN TASKS =================
+  const loadDashboard = useCallback(async () => {
+    if (!studentId) return;
+    setLoading(true);
+    try {
+      setDashboard(await getStudentDashboard(studentId));
+    } catch {
+      setDashboard(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [studentId]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const team = dashboard?.team;
+  const teamMembers = team?.hasTeam ? (team.members || []) : [];
+  const progress = dashboard?.progress ?? 0;
+  const maxMembers = dashboard?.maxMembers ?? 5;
+  const latestEvaluation = dashboard?.latestEvaluation;
+  const activePhase = dashboard?.activePhase;
+  const recentFeedback = dashboard?.recentFeedback || [];
+  const courseGrades = dashboard?.courseGrades;
+
+  // ================= STATE QUẢN LÝ KANBAN TASKS (local UI) =================
   const [tasks, setTasks] = useState([
     { id: 1, title: 'Database Schema Review', description: 'Review constraints with team.', status: 'To Do', priority: 'High', assignees: ['AN', 'SC'] },
     { id: 2, title: 'UI Component Library', description: 'Implementing design system...', status: 'In Progress', priority: 'Normal', assignees: ['AN'] },
@@ -35,19 +65,6 @@ const StudentDashboard = () => {
   const [newTaskDesc, setNewTaskDesc] = useState('');
   const [newTaskStatus, setNewTaskStatus] = useState('To Do');
   const [newTaskPriority, setNewTaskPriority] = useState('Normal');
-
-  // ================= STATE TƯƠNG TÁC AI MATCHING =================
-  const [requestedMentors, setRequestedMentors] = useState([]);
-
-  // Cấu hình cố định cho tiến trình Milestones
-  const projectMilestones = [
-    { name: 'Proposal', status: 'completed' },
-    { name: 'Requirement', status: 'completed' },
-    { name: 'Design', status: 'current' },
-    { name: 'Development', status: 'upcoming' },
-    { name: 'Testing', status: 'upcoming' },
-    { name: 'Final Sub', status: 'upcoming' },
-  ];
 
   // ================= XỬ LÝ HÀM CHỨC NĂNG =================
   
@@ -84,39 +101,14 @@ const StudentDashboard = () => {
     }
   };
 
-  // 3. Xử lý gửi lời mời thành viên tham gia nhóm
-  const handleInviteMember = (e) => {
-    e.preventDefault();
-    if (!inviteName.trim() || !inviteEmail.trim()) return;
-
-    if (teamMembers.length >= 5) {
-      alert("Nhóm đã đạt số lượng thành viên tối đa (5 thành viên) theo quy định!");
-      return;
-    }
-
-    const newMember = {
-      name: inviteName,
-      role: inviteRole,
-      email: inviteEmail,
-      tasks: '0 active',
-      status: 'Online',
-      variant: 'success'
-    };
-
-    setTeamMembers([...teamMembers, newMember]);
-    setInviteName('');
-    setInviteEmail('');
-    setShowInviteModal(false);
-  };
-
-  // 4. Gửi yêu cầu kết nối Mentor khuyến nghị từ AI
-  const handleToggleMentorRequest = (mentorName) => {
-    if (requestedMentors.includes(mentorName)) {
-      setRequestedMentors(requestedMentors.filter(name => name !== mentorName));
-    } else {
-      setRequestedMentors([...requestedMentors, mentorName]);
-    }
-  };
+  if (loading) {
+    return (
+      <div className="px-2 py-5 text-center">
+        <Spinner animation="border" variant="primary" />
+        <p className="text-muted mt-3 mb-0">Đang tải dashboard...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="px-2 py-3" style={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
@@ -125,9 +117,22 @@ const StudentDashboard = () => {
       <div className="mb-4">
         <h3 className="fw-bold text-dark m-0" style={{ letterSpacing: '-0.5px' }}>Xin chào, {displayName}</h3>
         <p className="text-muted small m-0 mt-1">
-          Capstone Project: <strong className="text-dark">AI-Driven Logistics Optimization</strong>
+          {dashboard?.hasTeam ? (
+            <>
+              Nhóm <strong className="text-dark">{dashboard.groupName}</strong> — Dự án:{' '}
+              <strong className="text-dark">{dashboard.projectTitle}</strong>
+            </>
+          ) : (
+            <>Chưa tham gia nhóm — <Button variant="link" className="p-0 align-baseline" onClick={() => navigate('/team-management')}>Tham gia ngay</Button></>
+          )}
         </p>
       </div>
+
+      {!dashboard?.hasTeam && (
+        <Alert variant="info" className="mb-4">
+          {dashboard?.message || 'Hãy vào Team Management hoặc My Courses để tham gia nhóm.'}
+        </Alert>
+      )}
 
       {/* 4 Thẻ Thống kê hàng đầu (Stats Cards) */}
       <Row className="g-3 mb-4">
@@ -136,13 +141,15 @@ const StudentDashboard = () => {
             <div className="d-flex justify-content-between align-items-start mb-2">
               <div>
                 <span className="text-muted small fw-medium text-uppercase" style={{ fontSize: '0.75rem' }}>Project Progress</span>
-                <h3 className="fw-bold my-1">75%</h3>
+                <h3 className="fw-bold my-1">{progress}%</h3>
               </div>
-              <Badge bg="success-subtle" className="text-success border-0 px-2 py-1 rounded-3 small">
-                <FaArrowUp className="me-1" /> +8% from last week
-              </Badge>
+              {dashboard?.hasTeam && (
+                <Badge bg="success-subtle" className="text-success border-0 px-2 py-1 rounded-3 small">
+                  {team?.status || 'Đang thực hiện'}
+                </Badge>
+              )}
             </div>
-            <ProgressBar variant="success" now={75} style={{ height: '6px' }} className="mt-2 rounded-pill" />
+            <ProgressBar variant="success" now={progress} style={{ height: '6px' }} className="mt-2 rounded-pill" />
           </Card>
         </Col>
 
@@ -150,11 +157,15 @@ const StudentDashboard = () => {
           <Card className="border-0 shadow-sm p-3 rounded-4 bg-white h-100">
             <div className="d-flex justify-content-between align-items-start">
               <div>
-                <span className="text-muted small fw-medium text-uppercase" style={{ fontSize: '0.75rem' }}>Upcoming Deadlines</span>
-                <h3 className="fw-bold my-1">3</h3>
-                <span className="text-muted small">Next: Design Doc (3d)</span>
+                <span className="text-muted small fw-medium text-uppercase" style={{ fontSize: '0.75rem' }}>Giai đoạn nộp bài</span>
+                <h3 className="fw-bold my-1">{dashboard?.openPhaseCount ?? 0}</h3>
+                <span className="text-muted small">
+                  {activePhase?.title ? `Hiện tại: ${activePhase.title}` : 'Chưa có giai đoạn mở'}
+                </span>
               </div>
-              <Badge bg="danger" className="px-2 py-1 rounded-3 fw-normal" style={{ fontSize: '0.72rem' }}>Critical</Badge>
+              {activePhase?.status === 'Reviewing' && (
+                <Badge bg="warning" className="px-2 py-1 rounded-3 fw-normal" style={{ fontSize: '0.72rem' }}>Chờ chấm</Badge>
+              )}
             </div>
           </Card>
         </Col>
@@ -164,10 +175,17 @@ const StudentDashboard = () => {
             <div className="d-flex justify-content-between align-items-start">
               <div>
                 <span className="text-muted small fw-medium text-uppercase" style={{ fontSize: '0.75rem' }}>Latest Evaluation</span>
-                <h3 className="fw-bold my-1">8.5<span className="text-muted fs-6 fw-normal">/10</span></h3>
-                <span className="text-muted small">Requirement Analysis Phase</span>
+                <h3 className="fw-bold my-1">
+                  {latestEvaluation ? ratingScore(latestEvaluation.rating) : '—'}
+                  {latestEvaluation?.rating && <span className="text-muted fs-6 fw-normal">/10</span>}
+                </h3>
+                <span className="text-muted small">{latestEvaluation?.phaseTitle || 'Chưa có đánh giá'}</span>
               </div>
-              <Badge bg="success" className="px-2 py-1 rounded-3 fw-normal" style={{ fontSize: '0.72rem' }}>Excellent</Badge>
+              {latestEvaluation?.rating && (
+                <Badge bg={latestEvaluation.status === 'Rejected' ? 'warning' : 'success'} className="px-2 py-1 rounded-3 fw-normal" style={{ fontSize: '0.72rem' }}>
+                  {latestEvaluation.rating}
+                </Badge>
+              )}
             </div>
           </Card>
         </Col>
@@ -178,49 +196,35 @@ const StudentDashboard = () => {
               <div>
                 <span className="text-muted small fw-medium text-uppercase" style={{ fontSize: '0.75rem' }}>Team Status</span>
                 {/* Đếm số lượng động dựa vào mảng state teamMembers */}
-                <h3 className="fw-bold my-1">{teamMembers.length}/5</h3>
-                <span className="text-muted small">{5 - teamMembers.length} slot(s) remaining</span>
+                <h3 className="fw-bold my-1">{teamMembers.length}/{maxMembers}</h3>
+                <span className="text-muted small">{dashboard?.mentor ? `Mentor: ${dashboard.mentor}` : `${maxMembers - teamMembers.length} slot(s) remaining`}</span>
               </div>
               <Button 
                 variant="primary-subtle" 
                 className="text-primary px-2 py-1 rounded-3 fw-medium border-0 btn-sm" 
                 style={{ fontSize: '0.72rem' }}
-                onClick={() => setShowInviteModal(true)}
+                onClick={() => navigate('/team-management')}
               >
-                Invite
+                Quản lý nhóm
               </Button>
             </div>
           </Card>
         </Col>
       </Row>
 
-      {/* Tiến độ các Giai đoạn (Project Milestones Timeline) */}
-      <Card className="border-0 shadow-sm p-4 rounded-4 mb-4 bg-white">
-        <h5 className="fw-bold mb-4 text-dark" style={{ fontSize: '1.05rem' }}>Project Milestones</h5>
-        <div className="position-relative d-flex justify-content-between align-items-center px-2">
-          <div className="position-absolute start-0 end-0 bg-light" style={{ height: '4px', top: '14px', zIndex: 0 }} />
-          
-          {projectMilestones.map((milestone, idx) => (
-            <div key={idx} className="text-center position-relative" style={{ zIndex: 1, flex: 1 }}>
-              {milestone.status === 'completed' && (
-                <FaCheckCircle className="text-success bg-white rounded-circle fs-4 mb-2" />
-              )}
-              {milestone.status === 'current' && (
-                <div className="d-inline-block rounded-circle bg-success border border-4 border-white shadow-sm mb-2" style={{ width: '22px', height: '22px' }} />
-              )}
-              {milestone.status === 'upcoming' && (
-                <div className="d-inline-block rounded-circle bg-light border border-2 border-secondary-subtle mb-2" style={{ width: '20px', height: '20px' }} />
-              )}
-              <div className={`small fw-semibold ${milestone.status === 'current' ? 'text-success' : 'text-muted'}`} style={{ fontSize: '0.8rem' }}>
-                {milestone.name}
-              </div>
-              <span className="text-muted d-block" style={{ fontSize: '0.68rem' }}>
-                {milestone.status === 'current' ? 'Current Phase' : milestone.status === 'upcoming' ? 'Upcoming' : 'Completed'}
-              </span>
-            </div>
-          ))}
+      {/* Tóm tắt điểm + link trang xem chi tiết */}
+      <div className="mb-4 d-flex flex-wrap align-items-stretch gap-3">
+        <div className="flex-grow-1" style={{ minWidth: '240px' }}>
+          <StudentGradesPanel grades={courseGrades} compact />
         </div>
-      </Card>
+        <Button
+          variant="success"
+          className="rounded-4 px-4 align-self-center"
+          onClick={() => navigate('/my-grades')}
+        >
+          Xem điểm chi tiết
+        </Button>
+      </div>
 
       {/* Khối chính bên dưới tách làm 2 cột */}
       <Row className="g-4">
@@ -332,44 +336,51 @@ const StudentDashboard = () => {
           <Card className="border-0 shadow-sm p-4 rounded-4 bg-white">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="fw-bold text-dark m-0" style={{ fontSize: '1.05rem' }}>Team Management</h5>
-              <Button variant="outline-primary" size="sm" className="rounded-3 px-3 py-1 small" onClick={() => setShowInviteModal(true)}>Invite Member</Button>
+              <Button variant="outline-primary" size="sm" className="rounded-3 px-3 py-1 small" onClick={() => navigate('/team-management')}>Team Management</Button>
             </div>
             <div className="table-responsive">
+              {teamMembers.length === 0 ? (
+                <p className="text-muted small mb-0">Chưa có thành viên trong nhóm.</p>
+              ) : (
               <Table hover align="middle" className="border-0 mb-0">
                 <thead className="table-light border-0">
                   <tr className="text-muted small" style={{ fontSize: '0.78rem' }}>
                     <th className="border-0">MEMBER</th>
                     <th className="border-0">ROLE</th>
-                    <th className="border-0">TASKS</th>
+                    <th className="border-0">MSSV</th>
                     <th className="border-0">STATUS</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {teamMembers.map((member, index) => (
-                    <tr key={index} style={{ fontSize: '0.85rem' }}>
+                  {teamMembers.map((member) => (
+                    <tr key={member.id || member.email || member.name} style={{ fontSize: '0.85rem' }}>
                       <td className="border-0 py-3">
                         <div className="d-flex align-items-center gap-2">
                           <div className="rounded-circle bg-dark-subtle text-dark fw-bold d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px', fontSize: '11px' }}>
-                            {member.name.split(' ').map(n => n[0]).join('')}
+                            {(member.name || '?').split(' ').map((n) => n[0]).join('').slice(0, 2)}
                           </div>
                           <div>
-                            <div className="fw-bold text-dark">{member.name}</div>
-                            <div className="text-muted small" style={{ fontSize: '0.72rem' }}>{member.email}</div>
+                            <div className="fw-bold text-dark">
+                              {member.name}
+                              {member.isMe && <Badge bg="primary" className="ms-2">Bạn</Badge>}
+                            </div>
+                            <div className="text-muted small" style={{ fontSize: '0.72rem' }}>{member.email || member.rollNumber}</div>
                           </div>
                         </div>
                       </td>
                       <td className="border-0 text-muted">{member.role}</td>
-                      <td className="border-0 text-dark fw-medium">{member.tasks}</td>
+                      <td className="border-0 text-dark fw-medium">{member.rollNumber || '—'}</td>
                       <td className="border-0">
                         <span className="d-flex align-items-center gap-2">
-                          <span className={`rounded-circle bg-${member.variant}`} style={{ width: '6px', height: '6px' }} />
-                          {member.status}
+                          <span className="rounded-circle bg-success" style={{ width: '6px', height: '6px' }} />
+                          Active
                         </span>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
+              )}
             </div>
           </Card>
         </Col>
@@ -379,103 +390,68 @@ const StudentDashboard = () => {
           
           {/* AI Matching Widget */}
           <Card className="border-0 shadow-sm p-4 rounded-4 mb-4 text-white" style={{ backgroundColor: '#064e3b' }}>
-            <div className="d-flex justify-content-between align-items-start mb-2">
-              <div>
-                <h5 className="fw-bold m-0 d-flex align-items-center gap-2" style={{ fontSize: '1.05rem' }}>
-                  AI Matching <Badge bg="success" className="bg-opacity-25 text-success border border-success-subtle px-1.5 py-0.5 rounded text-uppercase" style={{ fontSize: '0.62rem' }}>Beta</Badge>
-                </h5>
-                <p className="text-white-50 small mt-1 mb-3" style={{ fontSize: '0.78rem' }}>Optimized for your project scope</p>
-              </div>
-              <FaBrain className="fs-4 text-success-subtle opacity-75" style={{ cursor: 'pointer' }} onClick={() => navigate('/ai-matching')} />
-            </div>
-
-            {/* Mentor Recommendation 1 */}
-            <Card className="border-0 p-3 rounded-3 mb-2 bg-white bg-opacity-10 text-white">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <div className="rounded-circle bg-light text-dark fw-bold d-flex align-items-center justify-content-center small" style={{ width: '28px', height: '28px', fontSize: '10px' }}>RF</div>
-                <div>
-                  <div className="fw-bold small">Dr. Robert Fox</div>
-                  <div className="text-success small fw-medium" style={{ fontSize: '0.7rem' }}>98% Compatibility</div>
-                </div>
-              </div>
-              <div className="d-flex gap-1 mb-3">
-                <Badge bg="light" className="bg-opacity-20 text-white border-0 font-monospace" style={{ fontSize: '0.68rem' }}>AI/ML</Badge>
-                <Badge bg="light" className="bg-opacity-20 text-white border-0 font-monospace" style={{ fontSize: '0.68rem' }}>Logistics</Badge>
-              </div>
-              <Button 
-                variant={requestedMentors.includes('Robert Fox') ? "secondary" : "light"} 
-                size="sm" 
-                className={`w-100 rounded-2 fw-bold small py-1 ${requestedMentors.includes('Robert Fox') ? 'text-white bg-opacity-50' : 'text-success'}`}
-                style={{ fontSize: '0.78rem' }}
-                onClick={() => handleToggleMentorRequest('Robert Fox')}
-              >
-                {requestedMentors.includes('Robert Fox') ? "✓ Requested (Pending)" : "Send Request"}
-              </Button>
-            </Card>
-
-            {/* Mentor Recommendation 2 */}
-            <Card className="border-0 p-3 rounded-3 bg-white bg-opacity-10 text-white">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <div className="rounded-circle bg-light text-dark fw-bold d-flex align-items-center justify-content-center small" style={{ width: '28px', height: '28px', fontSize: '10px' }}>ES</div>
-                <div>
-                  <div className="fw-bold small">Prof. Elena Sato</div>
-                  <div className="text-success small fw-medium" style={{ fontSize: '0.7rem' }}>93% Compatibility</div>
-                </div>
-              </div>
-              <div className="d-flex gap-1 mb-3">
-                <Badge bg="light" className="bg-opacity-20 text-white border-0 font-monospace" style={{ fontSize: '0.68rem' }}>Optimization</Badge>
-                <Badge bg="light" className="bg-opacity-20 text-white border-0 font-monospace" style={{ fontSize: '0.68rem' }}>Big Data</Badge>
-              </div>
-              <Button 
-                variant={requestedMentors.includes('Elena Sato') ? "secondary" : "light"} 
-                size="sm" 
-                className={`w-100 rounded-2 fw-bold small py-1 ${requestedMentors.includes('Elena Sato') ? 'text-white bg-opacity-50' : 'text-success'}`}
-                style={{ fontSize: '0.78rem' }}
-                onClick={() => handleToggleMentorRequest('Elena Sato')}
-              >
-                {requestedMentors.includes('Elena Sato') ? "✓ Requested (Pending)" : "Send Request"}
-              </Button>
-            </Card>
+            <h5 className="fw-bold m-0 d-flex align-items-center gap-2 mb-2" style={{ fontSize: '1.05rem' }}>
+              <FaBrain className="text-success-subtle" />
+              AI Matching
+              <Badge bg="success" className="bg-opacity-25 text-success border border-success-subtle px-1.5 py-0.5 rounded text-uppercase" style={{ fontSize: '0.62rem' }}>Beta</Badge>
+            </h5>
+            <p className="text-white-50 small mb-3" style={{ fontSize: '0.78rem' }}>
+              Tìm mentor phù hợp với đề tài của nhóm
+            </p>
+            <Button
+              variant="light"
+              size="sm"
+              className="w-100 rounded-2 fw-bold small py-2 text-success"
+              onClick={() => navigate('/ai-matching')}
+            >
+              Mở AI Matching
+            </Button>
           </Card>
 
           {/* Recent Feedback & Activity Log */}
           <Card className="border-0 shadow-sm p-4 rounded-4 bg-white">
             <h5 className="fw-bold text-dark mb-4" style={{ fontSize: '1.05rem' }}>Recent Feedback</h5>
-            
-            <div className="d-flex gap-3 mb-4 align-items-start">
-              <div className="p-2 rounded-3 bg-light text-primary">
-                <FaRegCommentDots className="fs-5" />
-              </div>
-              <div className="flex-grow-1">
-                <div className="d-flex justify-content-between align-items-center">
-                  <span className="fw-bold small text-dark">Dr. Mentor</span>
-                  <span className="text-muted" style={{ fontSize: '0.72rem' }}>2h ago</span>
-                </div>
-                <p className="text-muted small mt-1 mb-0" style={{ lineHeight: '1.4' }}>
-                  "The requirement analysis looks solid. Ensure you define the constraints for the AI model in the Design Phase."
-                </p>
-              </div>
-            </div>
 
-            <div className="d-flex gap-3 align-items-start">
-              <div className="p-2 rounded-3 bg-danger-subtle text-danger">
-                <BiCalendarExclamation className="fs-5" />
-              </div>
-              <div className="flex-grow-1">
-                <div className="d-flex justify-content-between align-items-center">
-                  <span className="fw-bold small text-dark">System Notification</span>
-                  <span className="text-muted" style={{ fontSize: '0.72rem' }}>5h ago</span>
+            {recentFeedback.length === 0 ? (
+              <p className="text-muted small mb-0">Chưa có phản hồi từ mentor. Nộp bài tại Submissions để nhận đánh giá.</p>
+            ) : (
+              recentFeedback.map((item) => (
+                <div key={item.id} className="d-flex gap-3 mb-4 align-items-start">
+                  <div className="p-2 rounded-3 bg-light text-primary">
+                    <FaRegCommentDots className="fs-5" />
+                  </div>
+                  <div className="flex-grow-1">
+                    <div className="d-flex justify-content-between align-items-center">
+                      <span className="fw-bold small text-dark">{item.reviewer}</span>
+                      <span className="text-muted" style={{ fontSize: '0.72rem' }}>{item.submittedAt}</span>
+                    </div>
+                    <div className="small text-muted mb-1">{item.phaseTitle}</div>
+                    <p className="text-muted small mt-1 mb-0" style={{ lineHeight: '1.4' }}>
+                      {item.feedback}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-muted small mt-1 mb-0" style={{ lineHeight: '1.4' }}>
-                  Upcoming deadline: "Design Document Draft" is due in 48 hours.
-                </p>
+              ))
+            )}
+
+            {activePhase?.status === 'Open' && (
+              <div className="d-flex gap-3 align-items-start mb-3">
+                <div className="p-2 rounded-3 bg-danger-subtle text-danger">
+                  <BiCalendarExclamation className="fs-5" />
+                </div>
+                <div className="flex-grow-1">
+                  <div className="fw-bold small text-dark">Giai đoạn đang mở</div>
+                  <p className="text-muted small mt-1 mb-0" style={{ lineHeight: '1.4' }}>
+                    {activePhase.title} — Hạn: {activePhase.deadline}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
 
             <hr className="my-3 text-light-subtle" />
             <div className="text-center">
-              <Button variant="link" className="text-decoration-none text-success fw-semibold small p-0" style={{ fontSize: '0.8rem' }} onClick={() => navigate('/milestones')}>
-                View All Activity
+              <Button variant="link" className="text-decoration-none text-success fw-semibold small p-0" style={{ fontSize: '0.8rem' }} onClick={() => navigate('/submissions')}>
+                View All Submissions
               </Button>
             </div>
           </Card>
@@ -523,38 +499,6 @@ const StudentDashboard = () => {
           <Modal.Footer className="border-0 pt-0">
             <Button variant="light" size="sm" onClick={() => setShowTaskModal(false)}>Cancel</Button>
             <Button variant="dark" size="sm" type="submit">Add Task</Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
-
-      {/* ================= MODAL 2: MỜI THÀNH VIÊN NHÓM ================= */}
-      <Modal show={showInviteModal} onHide={() => setShowInviteModal(false)} centered>
-        <Form onSubmit={handleInviteMember}>
-          <Modal.Header closeButton className="border-0 pb-0">
-            <Modal.Title className="fw-bold text-dark" style={{ fontSize: '1.15rem' }}><FaUserPlus className="me-2 text-primary" />Invite Team Member</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold text-muted">Full Name *</Form.Label>
-              <Form.Control type="text" placeholder="e.g., Nguyen Bao Dat" required value={inviteName} onChange={(e) => setInviteName(e.target.value)} />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label className="small fw-bold text-muted">University Email Address *</Form.Label>
-              <Form.Control type="email" placeholder="datnb@university.edu" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
-            </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label className="small fw-bold text-muted">Project Role Assignment</Form.Label>
-              <Form.Select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-                <option value="Frontend Engineer">Frontend Engineer</option>
-                <option value="Backend Engineer">Backend Engineer</option>
-                <option value="Fullstack Developer">Fullstack Developer</option>
-                <option value="Quality Assurance (QA)">Quality Assurance (QA)</option>
-              </Form.Select>
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer className="border-0 pt-0">
-            <Button variant="light" size="sm" onClick={() => setShowInviteModal(false)}>Close</Button>
-            <Button variant="primary" size="sm" type="submit">Send Invitation</Button>
           </Modal.Footer>
         </Form>
       </Modal>

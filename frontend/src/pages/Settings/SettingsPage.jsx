@@ -184,8 +184,8 @@ const SettingsPage = () => {
     loadPendingAccounts();
   };
 
-  // Student & Mentor Settings UI
-  if (auth.user?.role === 'Student' || auth.user?.role === 'Mentor') {
+  // Student, Mentor & Committee Settings UI
+  if (auth.user?.role === 'Student' || auth.user?.role === 'Mentor' || auth.user?.role === 'Committee') {
     const isStudent = auth.user?.role === 'Student';
 
     return (

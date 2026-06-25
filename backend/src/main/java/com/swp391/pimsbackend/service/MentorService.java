@@ -1,5 +1,7 @@
 package com.swp391.pimsbackend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.swp391.pimsbackend.model.*;
 import com.swp391.pimsbackend.repository.*;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ public class MentorService {
     private final SubmissionRepository submissionRepository;
     private final ProjectRepository projectRepository;
     private final ClassEnrollmentRepository classEnrollmentRepository;
+    private final ObjectMapper objectMapper;
 
     public MentorService(UserRepository userRepository,
                          MentorClassRepository mentorClassRepository,
@@ -31,7 +34,8 @@ public class MentorService {
                          MentorRequestRepository mentorRequestRepository,
                          SubmissionRepository submissionRepository,
                          ProjectRepository projectRepository,
-                         ClassEnrollmentRepository classEnrollmentRepository) {
+                         ClassEnrollmentRepository classEnrollmentRepository,
+                         ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.mentorClassRepository = mentorClassRepository;
         this.studentGroupRepository = studentGroupRepository;
@@ -39,6 +43,7 @@ public class MentorService {
         this.submissionRepository = submissionRepository;
         this.projectRepository = projectRepository;
         this.classEnrollmentRepository = classEnrollmentRepository;
+        this.objectMapper = objectMapper;
     }
 
     public Optional<User> findUser(Long id) {
@@ -268,15 +273,22 @@ public class MentorService {
     }
 
     @Transactional
-    public Submission gradeSubmission(Long mentorId, Long submissionId, String feedback, String rating) {
+    public Submission gradeSubmission(Long mentorId, Long submissionId, String feedback, String rating, Double score) {
         User mentor = requireMentor(mentorId);
         Submission submission = submissionRepository.findById(submissionId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài nộp."));
         if (!submission.getMentor().getId().equals(mentor.getId())) {
             throw new IllegalArgumentException("Bài nộp không thuộc mentor này.");
         }
+        if (score == null) {
+            throw new IllegalArgumentException("Vui lòng nhập điểm chấm (0–10).");
+        }
+        if (score < 0 || score > 10) {
+            throw new IllegalArgumentException("Điểm chấm phải từ 0 đến 10.");
+        }
         submission.setFeedback(feedback);
         submission.setRating(rating);
+        submission.setMentorScore(Math.round(score * 10.0) / 10.0);
         submission.setStatus("Graded");
         return submissionRepository.save(submission);
     }
@@ -395,7 +407,71 @@ public class MentorService {
         map.put("fileUrl", s.getFileUrl());
         map.put("feedback", s.getFeedback());
         map.put("rating", s.getRating());
+        map.put("score", s.getMentorScore());
+        map.put("studentName", s.getStudentName() != null ? s.getStudentName() : "Sinh viên");
+        map.put("links", buildSubmissionLinks(s.getFileUrl()));
+        map.put("studentNote", extractStudentNote(s.getFileUrl()));
+        Map<String, String> decoded = decodeSubmissionLinks(s.getFileUrl());
+        boolean committee = "MENTOR_AND_COMMITTEE".equals(decoded.get("audience"));
+        map.put("submitToCommittee", committee);
+        map.put("submitAudience", committee ? "Mentor + Committee" : "Mentor");
         return map;
+    }
+
+    private List<Map<String, String>> buildSubmissionLinks(String fileUrl) {
+        Map<String, String> decoded = decodeSubmissionLinks(fileUrl);
+        List<Map<String, String>> links = new ArrayList<>();
+        if (!decoded.getOrDefault("repoLink", "").isBlank()) {
+            links.add(Map.of(
+                    "type", "github",
+                    "label", "GitHub Repository",
+                    "url", decoded.get("repoLink")
+            ));
+        }
+        if (!decoded.getOrDefault("docLink", "").isBlank()) {
+            links.add(Map.of(
+                    "type", "drive",
+                    "label", "Google Drive / Tài liệu",
+                    "url", decoded.get("docLink")
+            ));
+        }
+        if (links.isEmpty() && fileUrl != null && fileUrl.startsWith("http")) {
+            links.add(Map.of(
+                    "type", "link",
+                    "label", "Tài liệu đính kèm",
+                    "url", fileUrl
+            ));
+        }
+        return links;
+    }
+
+    private String extractStudentNote(String fileUrl) {
+        return decodeSubmissionLinks(fileUrl).getOrDefault("note", "");
+    }
+
+    private Map<String, String> decodeSubmissionLinks(String fileUrl) {
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put("repoLink", "");
+        result.put("docLink", "");
+        result.put("note", "");
+        result.put("audience", "MENTOR_ONLY");
+        result.put("phaseId", "");
+        if (fileUrl == null || fileUrl.isBlank() || "#".equals(fileUrl)) {
+            return result;
+        }
+        if (fileUrl.trim().startsWith("{")) {
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, String> parsed = objectMapper.readValue(fileUrl, Map.class);
+                result.putAll(parsed);
+                return result;
+            } catch (JsonProcessingException ignored) {
+                result.put("docLink", fileUrl);
+            }
+        } else if (fileUrl.startsWith("http")) {
+            result.put("docLink", fileUrl);
+        }
+        return result;
     }
 
     private String calculateRisk(StudentGroup g) {

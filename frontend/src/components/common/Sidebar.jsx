@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   FaThLarge, FaCalendarAlt, FaUserGraduate, FaUsers, 
   FaFolderOpen, FaClipboardCheck, FaChartBar, FaCog,
-  FaGraduationCap, FaBrain, FaHandshake, FaBriefcase, FaFileAlt,
+  FaGraduationCap, FaBrain, FaHandshake, FaFileAlt,
   FaUserPlus, FaClipboardList, FaCheckSquare, FaChartLine,
   FaPlay 
 } from 'react-icons/fa';
@@ -23,9 +23,8 @@ const Sidebar = () => {
     { path: '/team-management', name: 'Team Management', icon: FaUsers },
     { path: '/ai-matching', name: 'AI Matching', icon: FaBrain },
     { path: '/mentor-requests', name: 'Mentor Requests', icon: FaHandshake },
-    { path: '/project-workspace', name: 'Project Workspace', icon: FaBriefcase },
-    { path: '/milestones', name: 'Milestones', icon: FaCalendarAlt },
     { path: '/submissions', name: 'Submissions', icon: FaFileAlt },
+    { path: '/my-grades', name: 'My Grades', icon: FaChartLine },
   ];
 
   // 2. DANH SÁCH MENU CHO MENTOR
@@ -57,6 +56,7 @@ const Sidebar = () => {
     { path: '/users', name: 'Users', icon: FaUserGraduate },
     { path: '/defense', name: 'Defense Schedule', icon: FaClipboardCheck },
     { path: '/evaluations', name: 'Evaluations', icon: FaChartBar },
+    { path: '/final-grades', name: 'Final Grades', icon: FaGraduationCap },
     { path: '/reports', name: 'Reports', icon: FaChartBar },
   ];
 

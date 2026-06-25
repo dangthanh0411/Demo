@@ -3,6 +3,7 @@ package com.swp391.pimsbackend.controller;
 import com.swp391.pimsbackend.model.DefenseSchedule;
 import com.swp391.pimsbackend.model.MentorClass;
 import com.swp391.pimsbackend.model.Semester;
+import com.swp391.pimsbackend.service.AdminFinalGradeService;
 import com.swp391.pimsbackend.service.AdminService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +17,11 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminFinalGradeService adminFinalGradeService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, AdminFinalGradeService adminFinalGradeService) {
         this.adminService = adminService;
+        this.adminFinalGradeService = adminFinalGradeService;
     }
 
     @GetMapping("/semesters")
@@ -136,8 +139,49 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getEvaluationOverview());
     }
 
+    @PostMapping("/evaluations/{defenseId}/grade")
+    public ResponseEntity<?> gradeDefenseEvaluation(@PathVariable Long defenseId,
+                                                     @RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(adminService.submitDefenseEvaluation(defenseId, body));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     @GetMapping("/reports")
     public ResponseEntity<Map<String, Object>> getReports() {
         return ResponseEntity.ok(adminService.getReports());
+    }
+
+    @GetMapping("/final-grades")
+    public ResponseEntity<Map<String, Object>> getFinalGrades(
+            @RequestParam(required = false) Long semesterId,
+            @RequestParam(required = false, defaultValue = "ALL") String result,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false, defaultValue = "ALL") String mentorFilter) {
+        return ResponseEntity.ok(adminFinalGradeService.getFinalGradeSummary(semesterId, result, search, mentorFilter));
+    }
+
+    @PostMapping("/final-grades/ai-load")
+    public ResponseEntity<?> aiLoadFinalGrades(@RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(adminFinalGradeService.aiLoadStudents(body.get("query")));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/final-grades/publish")
+    public ResponseEntity<?> publishFinalGrades(@RequestBody Map<String, Object> body) {
+        try {
+            Long semesterId = body.get("semesterId") != null
+                    ? Long.parseLong(body.get("semesterId").toString()) : null;
+            Long adminId = body.get("adminId") != null
+                    ? Long.parseLong(body.get("adminId").toString()) : null;
+            return ResponseEntity.ok(adminFinalGradeService.publishGrades(semesterId, adminId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 }
